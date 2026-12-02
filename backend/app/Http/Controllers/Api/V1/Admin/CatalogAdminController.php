@@ -12,9 +12,11 @@ use App\Models\ProductionBatch;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\Inventory\StockService;
+use App\Support\Quiz;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Spatie\Activitylog\Models\Activity;
@@ -52,6 +54,8 @@ class CatalogAdminController extends Controller
             'low_stock_threshold' => ['sometimes', 'integer', 'min:0', 'max:100000'],
             'short_description' => ['sometimes', 'nullable', 'string', 'max:500'],
             'description' => ['sometimes', 'nullable', 'string', 'max:10000'],
+            'quiz_answer' => ['sometimes', 'nullable', Rule::in(array_keys(Quiz::ANSWERS))],
+            'quiz_replace' => ['sometimes', 'boolean'],
         ], [], ['name' => 'nom du produit', 'brand_id' => 'marque', 'category_id' => 'catégorie', 'price' => 'prix de vente', 'cost_price' => 'coût de revient', 'compare_at_price' => 'prix barré']);
 
         // Verrous : une fois du stock entré par un lot ou une réception, l'origine et le coût ne se touchent plus
@@ -92,9 +96,20 @@ class CatalogAdminController extends Controller
         if (($data['is_active'] ?? false) && ! $product->is_active && ! $product->images()->exists()) {
             throw ValidationException::withMessages(['is_active' => 'Ajoutez au moins une photo avant de publier ce produit.']);
         }
-        $product->update($data); // tracé dans le journal d'audit (valeurs avant / après)
+        DB::transaction(function () use ($product, $data) {
+            if (array_key_exists('quiz_answer', $data)) {
+                Quiz::assign($product, $data['quiz_answer'], (bool) ($data['quiz_replace'] ?? false));
+            }
+            $product->update(collect($data)->except(['quiz_answer', 'quiz_replace'])->all()); // tracé dans le journal d'audit (valeurs avant / après)
+        });
 
         return response()->json(['data' => self::row($product->fresh(['category', 'brand', 'images']))]);
+    }
+
+    /** Le questionnaire « Quelle gamme pour moi ? » tel que les clientes le voient (ERP, Nouvelle gamme et Modifier) */
+    public function quiz(): JsonResponse
+    {
+        return response()->json(['data' => Quiz::overview()]);
     }
 
     /** « Dernières modifications » d'un produit : les 5 dernières lignes du journal d'audit qui le concernent */
@@ -213,7 +228,7 @@ class CatalogAdminController extends Controller
             'cost_price' => $cost,
             'margin_rate' => $cost !== null && $p->price > 0 ? round(100 * ($p->price - $cost) / $p->price, 1) : null,
             // Gamme : nombre de gammes complètes qu'on peut former avec le stock des composants
-            'is_bundle' => $p->is_bundle, 'member_price' => $p->member_price, 'member_price_limit' => $p->member_price_limit,
+            'is_bundle' => $p->is_bundle, 'quiz_answer' => $p->quiz_answer, 'member_price' => $p->member_price, 'member_price_limit' => $p->member_price_limit,
             'stock_quantity' => $p->availableQuantity(), 'low_stock_threshold' => $p->low_stock_threshold, 'stock_status' => $p->stockStatus(),
             // Origine et coût verrouillés : du stock est déjà entré par un lot fabriqué ou une réception d'achat
             'stock_entries_locked' => $p->hasStockEntries(),

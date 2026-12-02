@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Services\Catalog\ProductImageService;
+use App\Support\Quiz;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -83,6 +84,9 @@ class ProductAdminController extends Controller
             'items' => ['required', 'array', 'min:2', 'max:12'],
             'items.*.product_id' => ['required', 'integer', 'distinct', Rule::exists('products', 'id')->where('is_bundle', false)->whereNull('deleted_at')],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:20'],
+            // Questionnaire « Quelle gamme pour moi ? » (2 décembre 2026)
+            'quiz_answer' => ['nullable', Rule::in(array_keys(Quiz::ANSWERS))],
+            'quiz_replace' => ['sometimes', 'boolean'],
         ], [
             'member_price.lt' => 'Le prix membre doit être inférieur au prix de la gamme.',
             'items.min' => 'Une gamme contient au moins 2 produits.',
@@ -121,6 +125,7 @@ class ProductAdminController extends Controller
             foreach ($data['items'] as $item) {
                 $bundle->bundleItems()->create(['component_id' => $item['product_id'], 'quantity' => $item['quantity']]);
             }
+            Quiz::assign($bundle, $data['quiz_answer'] ?? null, (bool) ($data['quiz_replace'] ?? false));
             activity('products')->performedOn($bundle)->causedBy($request->user())
                 ->withProperties(['items' => $data['items']])->event('created')->log('bundle created');
 

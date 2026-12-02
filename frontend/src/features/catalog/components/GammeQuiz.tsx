@@ -1,7 +1,7 @@
 /**
  * « QUELLE GAMME POUR MOI ? » sur l'accueil (maquette validée le 25 novembre 2026).
  * 2 questions, UNE gamme proposée avec « Ajouter au panier » : trop de choix ne fait pas vendre.
- * Correspondances : src/content/quiz.ts. Une réponse sans gamme en vente est masquée ; sans aucune, le bloc est caché.
+ * Questions : src/content/quiz.ts ; la gamme de chaque réponse se choisit dans l’ERP (quiz_answer). Une réponse sans gamme en vente est masquée ; sans aucune, le bloc est caché.
  */
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -24,7 +24,7 @@ export function GammeQuiz() {
   const { sellable, goals, whos } = quizOptions(gammes.data?.data ?? [])
   if (whos.length === 0) return null // aucune gamme du questionnaire n'est en vente : on n'affiche rien
 
-  const result: ProductSummary | undefined = who?.gamme ? sellable.get(who.gamme) : goal ? sellable.get(goal.gamme) : undefined
+  const result: ProductSummary | undefined = who?.answer ? sellable.get(who.answer) : goal ? sellable.get(goal.answer) : undefined
   const take = (g: ProductSummary) => {
     add({ productId: g.id, slug: g.slug, name: g.name, unitSize: g.unit_size, price: g.price, memberPrice: g.member_price ?? null })
     navigate('/panier')
@@ -37,7 +37,7 @@ export function GammeQuiz() {
         <p className="text-sm text-[#c9c4b8]">{quiz.subtitle}</p>
       </div>
       <Question legend="1. C’est pour qui ?" choices={whos} selected={who} onSelect={(c) => { setWho(c); setGoal(null) }} />
-      {who && !who.gamme && <Question legend="2. Ce que vous voulez" choices={goals} selected={goal} onSelect={setGoal} />}
+      {who && !who.answer && <Question legend="2. Ce que vous voulez" choices={goals} selected={goal} onSelect={setGoal} />}
       {result && (
         <div aria-live="polite" className="overflow-hidden rounded-2xl border-2 border-gold bg-ink">
           <div className="flex items-center gap-3 p-3">

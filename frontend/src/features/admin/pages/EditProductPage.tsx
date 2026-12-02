@@ -16,7 +16,8 @@ import { formatPrice } from '@/lib/format'
 import { apiErrorMessage } from '@/lib/http'
 import { cn } from '@/lib/utils'
 import type { AdminProduct, ProductChanges, ProductHistoryEntry, ProductOrigin } from '@/types/admin'
-import { useAdminCategories, useAdminProducts, useBrands, useProductHistory, useUpdateProduct } from '../api'
+import { useAdminCategories, useAdminProducts, useBrands, useProductHistory, useQuizOverview, useUpdateProduct } from '../api'
+import { QuizAnswerPicker, QuizOverview, type QuizValue } from '../components/QuizAnswerPicker'
 import { AdminField, AdminInput, AdminSelect, AdminTextarea, Card, dateTime, Feedback, PageHeader } from '../components/ui'
 import { productMargin } from '../purchaseMath'
 import { PhotosPanel } from './CatalogPages'
@@ -83,6 +84,10 @@ function EditProductForm({ product }: { product: AdminProduct }) {
   const update = useUpdateProduct()
   const [form, setForm] = useState<Form>(() => toForm(product))
   const [error, setError] = useState<string | null>(null)
+  // Gamme : la réponse du questionnaire qui la propose (maquette validée le 2 décembre 2026)
+  const [quizValue, setQuizValue] = useState<QuizValue>({ answer: product.quiz_answer ?? null, replace: false })
+  const quizRows = useQuizOverview()
+  const quizChanged = Boolean(product.is_bundle) && quizValue.answer !== (product.quiz_answer ?? null)
   const set = <K extends keyof Form>(key: K) => (value: Form[K]) => setForm((f) => ({ ...f, [key]: value }))
 
   // Une photo ajoutée met la liste à jour : le formulaire, lui, garde ce qui est en cours de saisie
@@ -90,7 +95,7 @@ function EditProductForm({ product }: { product: AdminProduct }) {
 
   const locked = product.stock_entries_locked
   const diff = changes(product, form)
-  const dirty = Object.keys(diff).length > 0
+  const dirty = Object.keys(diff).length > 0 || quizChanged
   const ready = form.name.trim().length >= 2 && form.brandId !== '' && form.categoryId !== '' && form.price !== '' && Number(form.price) >= 0
   const cost = locked ? product.cost_price : form.cost === '' ? null : Number(form.cost)
   const after = cost !== null && form.price !== '' ? productMargin(Number(form.price), cost) : null
@@ -102,7 +107,7 @@ function EditProductForm({ product }: { product: AdminProduct }) {
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setError(null)
-    update.mutate({ id: product.id, ...diff }, {
+    update.mutate({ id: product.id, ...diff, ...(quizChanged ? { quiz_answer: quizValue.answer, quiz_replace: quizValue.replace } : {}) }, {
       onSuccess: (saved) => navigate('/admin/produits', { state: { updated: label(saved) } }),
       onError: (err) => setError(firstError(err)),
     })
@@ -204,6 +209,11 @@ function EditProductForm({ product }: { product: AdminProduct }) {
                 <AdminTextarea id="ep-desc" value={form.description} onChange={(e) => set('description')(e.target.value)} maxLength={10000} />
               </AdminField>
             </Card>
+            {product.is_bundle && (
+              <Card title="Dans le questionnaire « Quelle gamme pour moi ? »">
+                <QuizAnswerPicker productId={product.id} productName={form.name.trim()} rows={quizRows.data} value={quizValue} onChange={setQuizValue} />
+              </Card>
+            )}
           </form>
 
           {/* Les photos s'enregistrent tout de suite (comme dans « Produits et stock ») : pas besoin du bouton Enregistrer */}
@@ -211,6 +221,11 @@ function EditProductForm({ product }: { product: AdminProduct }) {
         </div>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+          {product.is_bundle && (
+            <Card title="Le questionnaire aujourd’hui">
+              <QuizOverview rows={quizRows.data} productId={product.id} productName={form.name.trim()} answer={quizValue.answer} />
+            </Card>
+          )}
           <Card title="Aperçu dans la boutique">
             <div inert aria-hidden="true" className="rounded-2xl bg-ink p-3 text-ivory">
               <ProductCard product={{

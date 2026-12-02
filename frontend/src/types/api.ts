@@ -52,6 +52,7 @@ export interface ProductSummary {
   category: CategoryRef
   image_url: string | null
   is_bundle?: boolean // gamme : plusieurs soins vendus ensemble
+  quiz_answer?: string | null // réponse du questionnaire qui propose cette gamme (choisie dans l'ERP)
   bundle_contents?: string[] | null // gamme : ce qu'il y a dedans (menu « Gammes » de l'en-tête)
   short_description?: string | null
   member_price?: Money | null // prix réservé aux clientes connectées (lancement du 15 décembre)

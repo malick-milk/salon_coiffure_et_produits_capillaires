@@ -60,6 +60,11 @@ const text = async (locator) => (await locator.textContent()).replace(/[\u202f\u
 
   // 3. Photo, publication
   await admin.locator('input[type=file]').setInputFiles(PHOTO)
+  // 5. Questionnaire (maquette validée le 2 décembre 2026) : Awa relie elle-même la gamme à une réponse
+  const quizCard = admin.locator('section', { has: admin.getByRole('heading', { name: /5\. Dans le questionnaire/ }) })
+  await quizCard.getByRole('radio', { name: 'Longueur et volume' }).check()
+  const overview = admin.locator('section', { has: admin.getByRole('heading', { name: 'Le questionnaire aujourd’hui' }) })
+  log((await text(overview)).includes('Gamme au coco (cette gamme)'), 'Section 5 : « Longueur et volume » choisi, l’aperçu du questionnaire le montre')
   await admin.getByRole('button', { name: 'Publier la gamme' }).click()
   await admin.getByText('« Gamme au coco » est créée et en vente sur le site.').waitFor({ timeout: 20000 })
   log(true, 'Publiée : retour à la liste, « est créée et en vente sur le site »')

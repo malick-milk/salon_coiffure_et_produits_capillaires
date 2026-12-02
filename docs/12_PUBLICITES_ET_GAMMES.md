@@ -198,7 +198,7 @@ Principe : **trop de choix ne fait pas vendre**. Le site propose UNE réponse au
 
 | Fonction | Règle | Où |
 |---|---|---|
-| « Quelle gamme pour moi ? » (accueil) | 2 questions, UNE gamme, « Ajouter au panier ». Une réponse dont la gamme n'est pas en vente est masquée ; sans aucune, le bloc est caché | `GammeQuiz.tsx`, correspondances dans `content/quiz.ts` (à ajuster aux adresses réelles des gammes) |
+| « Quelle gamme pour moi ? » (accueil) | 2 questions, UNE gamme, « Ajouter au panier ». Une réponse dont la gamme n'est pas en vente est masquée ; sans aucune, le bloc est caché | `GammeQuiz.tsx` ; questions dans `content/quiz.ts` ; la gamme de chaque réponse se choisit dans l'ERP (voir plus bas) |
 | « Mieux en routine » (fiche d'un produit seul) | LA gamme en vente et en stock la moins chère qui contient ce produit, avec l'économie ; le produit seul passe au second plan | API `in_bundle` (`ProductDetailResource::bundleOffer`), `ProductPage.tsx` |
 | « Racheter la même chose » (Mes commandes, commandes livrées) | Remplit le panier, **prix et stock du jour** ; ce qui n'est plus en vente est signalé | `account/rebuy.ts` (`planRebuy`, testé) |
 | Carrousel | Une seule gamme mise en avant à la fois (contenu `home.ts`) | — |
@@ -207,3 +207,21 @@ Principe : **trop de choix ne fait pas vendre**. Le site propose UNE réponse au
 ## 13. Pages légales (25 novembre 2026)
 
 `/mentions-legales`, `/conditions-de-vente`, `/confidentialite` : texte dans `frontend/src/content/legal.ts`, liens dans le pied de page et dans les cases « J'accepte » (commande, inscription, réservation, ouverts dans un nouvel onglet). Les **[À COMPLÉTER : …]** restent surlignés en jaune tant qu'Awa ne les a pas remplis : NINEA, RCCM, forme juridique, nom de la gérante (aussi directrice de la publication), délais (retrait, échange, retard), fournisseur SMS, conservation des factures, récépissé CDP. À faire relire par un juriste si possible.
+
+
+## 14. Relier une gamme au questionnaire depuis l'ERP (maquette validée le 2 décembre 2026)
+
+Avant, chaque réponse du questionnaire pointait vers l'**adresse** d'une gamme écrite dans le code (`content/quiz.ts`) : une gamme créée avec un autre nom n'était jamais proposée, et le questionnaire restait caché sans qu'on sache pourquoi.
+
+| Règle | Où |
+|---|---|
+| Section **5. Dans le questionnaire** de « Nouvelle gamme », et la même carte dans « Modifier » d'une gamme : Aucune, Mon enfant, Mes locs, Débuter, Longueur et volume, Réparer, Faire pousser | `QuizAnswerPicker.tsx` |
+| Une réponse = **une seule** gamme (colonne unique `products.quiz_answer`) | migration `2026_12_02_100000_add_quiz_answer_to_products.php` |
+| Réponse déjà prise : étiquette « déjà : … » ; la reprendre demande de cocher « Oui, proposer cette gamme à la place de … », sinon le serveur refuse (422) | `App\Support\Quiz::assign()` |
+| Carte **« Le questionnaire aujourd'hui »** : chaque réponse, sa gamme, en vert si les clientes la voient (gamme publiée et en stock), en gris sinon | `GET /api/v1/admin/quiz`, `QuizOverview` |
+| Le site lit `quiz_answer` de chaque gamme ; une gamme en rupture ou en brouillon n'est jamais proposée | `quizOptions.ts` |
+| Les gammes déjà reliées par leur adresse (`gamme-au-coco`…) sont reprises par la migration | `Quiz::LEGACY_SLUGS` |
+
+Les libellés des questions et des réponses restent dans le code (`content/quiz.ts` et `Quiz::ANSWERS`, mêmes codes : `child`, `locs`, `beginner`, `length`, `repair`, `growth`).
+
+Tests : `QuizLinkTest.php`, `QuizAnswerPicker.test.tsx`, parcours `e2e/parcours-gamme.cjs` (section 5 cochée dans l'ERP, puis le questionnaire propose la gamme sur la page « Nos gammes »).

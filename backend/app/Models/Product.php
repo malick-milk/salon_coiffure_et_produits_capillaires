@@ -24,6 +24,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * @property int|null $member_price
  * @property int|null $member_price_limit
  * @property bool $is_bundle
+ * @property string|null $quiz_answer réponse du questionnaire qui propose cette gamme (App\Support\Quiz)
  * @property string|null $cost_price
  * @property int $stock_quantity
  * @property int $low_stock_threshold
@@ -39,7 +40,7 @@ class Product extends Model
 
     // stock_quantity est volontairement ABSENT : impossible de le modifier par « mass assignment »
     protected $fillable = [
-        'category_id', 'brand_id', 'variant_of_id', 'origin', 'is_bundle', 'member_price', 'member_price_limit', 'sku', 'name', 'slug', 'short_description', 'description',
+        'category_id', 'brand_id', 'variant_of_id', 'origin', 'is_bundle', 'quiz_answer', 'member_price', 'member_price_limit', 'sku', 'name', 'slug', 'short_description', 'description',
         'unit_size', 'price', 'compare_at_price', 'cost_price', 'low_stock_threshold', 'is_active', 'is_featured',
         'meta_title', 'meta_description',
     ];
@@ -181,6 +182,6 @@ class Product extends Model
     /** Journal d'audit (RG-SEC-01) : qui a modifié quoi, avec les valeurs avant et après */
     public function getActivitylogOptions(): LogOptions
     {
-        return LogOptions::defaults()->useLogName('products')->logOnly(['origin', 'name', 'member_price', 'member_price_limit', 'brand_id', 'category_id', 'unit_size', 'price', 'compare_at_price', 'cost_price', 'is_active', 'is_featured', 'low_stock_threshold', 'short_description', 'description'])->logOnlyDirty()->dontSubmitEmptyLogs();
+        return LogOptions::defaults()->useLogName('products')->logOnly(['origin', 'name', 'quiz_answer', 'member_price', 'member_price_limit', 'brand_id', 'category_id', 'unit_size', 'price', 'compare_at_price', 'cost_price', 'is_active', 'is_featured', 'low_stock_threshold', 'short_description', 'description'])->logOnlyDirty()->dontSubmitEmptyLogs();
     }
 }

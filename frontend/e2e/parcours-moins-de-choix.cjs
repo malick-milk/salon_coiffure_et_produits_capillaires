@@ -40,7 +40,7 @@ const cartNames = async (page) => (await page.getByRole('list', { name: 'Article
   const rows = (await (await admin.request.get(`${BASE}/api/v1/admin/products`, { headers: H })).json()).data
   const id = (sku) => rows.find((r) => r.sku === sku).id
   const created = await admin.request.post(`${BASE}/api/v1/admin/bundles`, { headers: H, data: {
-    name: 'Gamme au coco', price: 9000, short_description: 'Longueur et volume',
+    name: 'Gamme au coco', price: 9000, short_description: 'Longueur et volume', quiz_answer: 'length', // reliée au questionnaire depuis l'ERP
     items: ['DAB-SHA-001', 'DAB-SPH-250', 'DAB-SBO-030'].map((s) => ({ product_id: id(s), quantity: 1 })),
   } })
   const bundleId = (await created.json()).data.id

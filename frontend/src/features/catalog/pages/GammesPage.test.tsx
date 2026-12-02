@@ -51,7 +51,7 @@ describe('GammesPage', () => {
     const { unmount } = renderPage([gamme('Gamme complète', 15000)]) // adresse inconnue du questionnaire
     expect(screen.queryByRole('button', { name: /Pas sûre/ })).not.toBeInTheDocument()
     unmount()
-    renderPage([{ ...gamme('Gamme au coco', 15000), slug: 'gamme-au-coco' } as ProductSummary])
+    renderPage([gamme('Gamme au coco', 15000, { quiz_answer: 'length' })]) // reliée à « Longueur et volume » dans l'ERP
     expect(screen.getByRole('button', { name: /Pas sûre/ })).toBeInTheDocument()
   })
 })

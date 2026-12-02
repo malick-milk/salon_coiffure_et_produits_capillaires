@@ -32,6 +32,7 @@ class ProductSummaryResource extends JsonResource
             'stock_status' => $status,
             'stock_left' => $status === 'low_stock' ? $this->availableQuantity() : null, // « Plus que 4 en stock »
             'is_bundle' => $this->is_bundle,
+            'quiz_answer' => $this->quiz_answer, // réponse du questionnaire qui propose cette gamme
             // Menu « Gammes » de l'en-tête (24 novembre 2026) : ce qu'il y a dedans, en une ligne, et à qui elle s'adresse
             'bundle_contents' => $this->is_bundle
                 ? $this->bundleItems->map(fn ($i) => ($i->quantity > 1 ? "{$i->quantity} × " : '').$i->component->displayName())->values()

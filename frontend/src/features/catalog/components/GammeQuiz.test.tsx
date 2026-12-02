@@ -7,8 +7,9 @@ import type { ProductSummary } from '@/types/api'
 import { catalogKeys } from '../hooks'
 import { GammeQuiz } from './GammeQuiz'
 
+const ANSWER: Record<string, string> = { 'gamme-salma-hair': 'child', 'gamme-locs': 'locs', 'gamme-au-coco': 'length', 'gamme-a-la-palme': 'growth' }
 const gamme = (slug: string, name: string, stock_status: ProductSummary['stock_status'] = 'in_stock') =>
-  ({ id: slug.length, slug, name, price: 15000, is_bundle: true, stock_status, unit_size: '4 soins', image_url: null, bundle_contents: ['Crème', 'Spray'] }) as unknown as ProductSummary
+  ({ id: slug.length, slug, quiz_answer: ANSWER[slug] ?? null, name, price: 15000, is_bundle: true, stock_status, unit_size: '4 soins', image_url: null, bundle_contents: ['Crème', 'Spray'] }) as unknown as ProductSummary
 
 const renderQuiz = (gammes: ProductSummary[]) => {
   // Données déjà chargées et jamais périmées : aucun rechargement vers un vrai serveur pendant le test

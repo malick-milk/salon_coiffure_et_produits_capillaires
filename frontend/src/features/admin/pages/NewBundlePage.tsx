@@ -4,6 +4,7 @@
  * prix membre facultatif). 4. Photos. À droite : « Combien je peux en vendre » et l'aperçu de la carte.
  * La gamme n'a pas de stock à elle : le produit le plus rare limite tout. Brouillon d'abord, publication avec une photo.
  */
+import { QuizAnswerPicker, QuizOverview, type QuizValue } from '../components/QuizAnswerPicker'
 import { X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -12,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { ProductCard } from '@/features/catalog/components/ProductCard'
 import { formatPrice } from '@/lib/format'
 import { resizeImage } from '@/lib/resizeImage'
-import { useAdminProducts, useCreateBundle, useUpdateProduct, useUploadProductImage } from '../api'
+import { useAdminProducts, useCreateBundle, useQuizOverview, useUpdateProduct, useUploadProductImage } from '../api'
 import { AdminField, AdminInput, AdminSelect, AdminTextarea, Card, Feedback, PageHeader, Table } from '../components/ui'
 import { bundleSummary } from '../purchaseMath'
 import { type LocalPhoto, MAX_PHOTOS, PhotoPicker } from './NewProductPage'
@@ -39,6 +40,8 @@ export function NewBundlePage() {
   const [memberPrice, setMemberPrice] = useState('')
   const [memberLimit, setMemberLimit] = useState('200')
   const [photos, setPhotos] = useState<LocalPhoto[]>([])
+  const [quizValue, setQuizValue] = useState<QuizValue>({ answer: null, replace: false })
+  const quizRows = useQuizOverview()
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState<null | 'draft' | 'publish'>(null)
 
@@ -92,6 +95,7 @@ export function NewBundlePage() {
         name: name.trim(), price: priceN, member_price: memberN, member_price_limit: memberN !== null ? target : null,
         low_stock_threshold: Number(threshold || 0), short_description: shortDescription.trim() || null, description: description.trim() || null,
         items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })),
+        quiz_answer: quizValue.answer, quiz_replace: quizValue.replace,
       })
       createdId = bundle.id
       for (const photo of photos) await uploadImage.mutateAsync({ productId: bundle.id, image: await resizeImage(photo.file) })
@@ -210,9 +214,16 @@ export function NewBundlePage() {
           <Card title="4. Photos">
             <PhotoPicker photos={photos} onAdd={addPhotos} onRemove={removePhoto} onMakeFirst={makeFirst} />
           </Card>
+
+          <Card title="5. Dans le questionnaire « Quelle gamme pour moi ? »">
+            <QuizAnswerPicker productName={name.trim()} rows={quizRows.data} value={quizValue} onChange={setQuizValue} />
+          </Card>
         </form>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+          <Card title="Le questionnaire aujourd’hui">
+            <QuizOverview rows={quizRows.data} productName={name.trim()} answer={quizValue.answer} />
+          </Card>
           <Card title="Combien je peux en vendre">
             {chosen.length < 2 ? <p className="text-sm text-[#52525b]">Ajoutez au moins 2 produits.</p> : (
               <>

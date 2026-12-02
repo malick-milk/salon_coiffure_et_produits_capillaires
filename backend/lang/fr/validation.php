@@ -66,6 +66,7 @@ return [
     ],
 
     'attributes' => [
+        'quiz_answer' => 'la réponse du questionnaire', 'quiz_replace' => 'la confirmation du remplacement',
         // Accord pour les offres (28 novembre 2026)
         'marketing_consent' => 'l’accord pour les offres', 'marketing_email' => 'les nouveautés et offres', 'resserrage_reminders' => 'les rappels de resserrage', 'marketing' => 'le filtre des offres',
         // Contrats et RH (26 novembre 2026)

@@ -6,7 +6,7 @@ import type {
   AdminBooking, BrandOption, CategoryOption, AdminDeliveryZone, AdminPromotion, DeliveryOverview, NewBundle, NewProduct, NewPurchaseReceipt, ProductChanges, ProductHistoryEntry, PromotionInput, PromotionResults, PurchaseReceipt, AdminOrderDetail, AdminOrderRow, AdminProduct, AuditEntry, CostCategory, Dashboard,
   AdminPickupPoint, AdminSurvey, PageMeta, PickupPointDetail, PickupPointsIndex, StatementPreview, PaymentMethod, ProductionBatch, RoleWithPermissions, StaffRole, StaffUser, StockMovementRow, SurveyFilter, SurveyStats,
 } from '@/types/admin'
-import type { CustomersPage, HrIndex, HrInput, HrOptions, HrSheet } from '@/types/admin'
+import type { CustomersPage, QuizRow, HrIndex, HrInput, HrOptions, HrSheet } from '@/types/admin'
 import type { Analytics, ExportDataset } from '@/types/analytics'
 
 type Page<T> = { data: T[]; meta: PageMeta }
@@ -74,7 +74,7 @@ export const useUpdateProduct = () =>
   useAdminMutation(async (v: { id: number } & ProductChanges) => {
     const { id, ...body } = v
     return (await http.patch<{ data: AdminProduct }>(`${A}/products/${id}`, body)).data.data
-  }, [['admin', 'products'], ['admin', 'product-history'], ['products'], ['product']])
+  }, [['admin', 'products'], ['admin', 'product-history'], ['admin', 'quiz'], ['products'], ['product']])
 
 export const useProductHistory = (productId: number) =>
   useQuery({ queryKey: ['admin', 'product-history', productId], queryFn: () => get<ProductHistoryEntry[]>(`${A}/products/${productId}/history`) })
@@ -88,7 +88,7 @@ export const useCreateBrand = () =>
   useAdminMutation(async (v: { name: string }) => (await http.post<{ data: BrandOption }>(`${A}/brands`, v)).data.data, [['admin', 'brands']])
 
 export const useCreateBundle = () =>
-  useAdminMutation(async (v: NewBundle) => (await http.post<{ data: AdminProduct }>(`${A}/bundles`, v)).data.data, [['admin', 'products']])
+  useAdminMutation(async (v: NewBundle) => (await http.post<{ data: AdminProduct }>(`${A}/bundles`, v)).data.data, [['admin', 'products'], ['admin', 'quiz']])
 
 export const useCreateProduct = () =>
   useAdminMutation(async (v: NewProduct) => (await http.post<{ data: AdminProduct }>(`${A}/products`, v)).data.data, [['admin', 'products']])
@@ -262,3 +262,6 @@ export const useAddLeave = (id: number) =>
 /** Fichiers protégés, téléchargés par axios (voir lib/downloadFile.ts : pas de lien direct) */
 export const hrContractPdfUrl = (contractId: number) => `${A}/hr/contracts/${contractId}/pdf`
 export const hrDocumentUrl = (documentId: number) => `${A}/hr/documents/${documentId}`
+
+/** « Le questionnaire aujourd'hui » : chaque réponse, sa gamme, et si les clientes la voient */
+export const useQuizOverview = () => useQuery({ queryKey: ['admin', 'quiz'], queryFn: () => get<QuizRow[]>(`${A}/quiz`) })

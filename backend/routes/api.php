@@ -114,6 +114,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::get('products', [CatalogAdminController::class, 'products'])->middleware('permission:products.view');
             Route::patch('products/{product}', [CatalogAdminController::class, 'updateProduct'])->middleware('permission:products.manage');
             Route::get('products/{product}/history', [CatalogAdminController::class, 'history'])->middleware('permission:products.view');
+            Route::get('quiz', [CatalogAdminController::class, 'quiz'])->middleware('permission:products.view');
             // Tarifs de livraison (maquette validée le 21 novembre 2026)
             Route::get('delivery', [DeliveryAdminController::class, 'index'])->middleware('permission:products.view');
             Route::post('delivery-zones', [DeliveryAdminController::class, 'store'])->middleware('permission:products.manage');

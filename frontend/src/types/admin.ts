@@ -99,6 +99,7 @@ export interface AdminProduct {
   stock_status: 'in_stock' | 'low_stock' | 'out_of_stock'
   stock_entries_locked: boolean
   is_bundle?: boolean // gamme : stock = gammes complètes formables avec le stock des soins
+  quiz_answer?: string | null
   member_price?: Money | null
   member_price_limit?: number | null
   is_active: boolean
@@ -327,6 +328,17 @@ export interface NewBundle {
   short_description: string | null
   description: string | null
   items: { product_id: number; quantity: number }[]
+  quiz_answer?: string | null
+  quiz_replace?: boolean
+}
+
+/** Une ligne du tableau « Le questionnaire aujourd'hui » (ERP) */
+export interface QuizRow {
+  answer: string
+  label: string
+  question: 'who' | 'goal'
+  product: { id: number; name: string; is_active: boolean; in_stock: boolean } | null
+  visible: boolean
 }
 
 export interface NewProduct {
@@ -344,7 +356,7 @@ export interface NewProduct {
 
 /** Ce que l'écran « Modifier un produit » peut envoyer (la référence et l'adresse n'en font jamais partie) */
 export type ProductChanges = Partial<Pick<AdminProduct, 'origin' | 'name' | 'brand_id' | 'category_id' | 'unit_size' | 'price' | 'compare_at_price'
-  | 'is_active' | 'is_featured' | 'low_stock_threshold' | 'short_description' | 'description'> & { cost_price: number }>
+  | 'is_active' | 'is_featured' | 'low_stock_threshold' | 'short_description' | 'description'> & { cost_price: number; quiz_answer: string | null; quiz_replace: boolean }>
 
 /** Une ligne de « Dernières modifications » (journal d'audit du produit) */
 export interface ProductHistoryEntry {
