@@ -208,4 +208,19 @@ class StylistAbsencesTest extends TestCase
         $this->deleteJson("/api/v1/admin/stylist-absences/{$id}")->assertNoContent();
         $this->assertContains('Fatou', $this->publicNames());
     }
+
+    public function test_une_declaration_sur_plusieurs_jours_saffiche_et_se_retire_en_une_fois(): void
+    {
+        $fatou = $this->stylist('Fatou');
+        $this->actingAsRole('manager');
+        $id = $this->postJson("/api/v1/admin/stylists/{$fatou->id}/absences", ['reason' => 'training', 'from' => '2026-12-21', 'to' => '2026-12-23', 'all_day' => false, 'start_time' => '09:00', 'end_time' => '12:00'])
+            ->assertCreated()->json('data.0.id');
+
+        $row = collect($this->getJson('/api/v1/admin/stylists')->json('data'))->firstWhere('id', $fatou->id);
+        $this->assertSame([['id' => $id, 'reason' => 'training', 'all_day' => false, 'from' => '2026-12-21', 'to' => '2026-12-23', 'start_time' => '09:00', 'end_time' => '12:00']], $row['absences']);
+        $this->assertFalse($row['absent_now']); // quelques heures : jamais « masquée sur le site »
+
+        $this->deleteJson("/api/v1/admin/stylist-absences/{$id}")->assertNoContent();
+        $this->assertSame(0, StylistTimeOff::where('stylist_id', $fatou->id)->count());
+    }
 }

@@ -51,6 +51,9 @@ export function StylistsPage() {
   const rows = stylists.data ?? []
   const current = declaring ? rows.find((r) => r.id === declaring.id) ?? declaring : null
   const toHandle = rows.flatMap((r) => r.bookings_to_handle.map((b) => ({ ...b, stylist: r.display_name })))
+  const onToggle = (s: StylistAdminRow) => toggle.mutate({ id: s.id, is_active: !s.is_active }, {
+    onSuccess: () => setDone(s.is_active ? `${s.display_name} est masquée sur le site.` : `${s.display_name} est de nouveau visible sur le site.`),
+  })
 
   return (
     <>
@@ -62,7 +65,24 @@ export function StylistsPage() {
         : stylists.isPending ? <Skeleton className="h-64 bg-[#e4e4e7]" /> : (
           <>
             <Card>
-              {rows.length === 0 ? <p className="text-sm text-[#52525b]">Aucune coiffeuse. Une coiffeuse est créée avec « Nouvel employé » dans Contrats et RH.</p> : (
+              {rows.length === 0 ? <p className="text-sm text-[#52525b]">Aucune coiffeuse. Une coiffeuse est créée avec « Nouvel employé » dans Contrats et RH.</p> : (<>
+                {/* Téléphone : une carte par coiffeuse, tout visible sans défiler de côté (rapport QA du 20 décembre 2026) */}
+                <ul className="flex flex-col divide-y divide-[#e4e4e7] lg:hidden">
+                  {rows.map((s) => (
+                    <li key={s.id} className="flex flex-col gap-3 py-4">
+                      <span className="flex items-center gap-2.5">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-semibold text-gold" aria-hidden="true">{initials(s.display_name)}</span>
+                        <span className="flex flex-col"><strong>{s.display_name}</strong><span className="text-xs text-[#52525b]">{servicesText(s)}</span></span>
+                      </span>
+                      <StateCell stylist={s} />
+                      <span className="flex flex-wrap items-center gap-3">
+                        <VisibilitySwitch stylist={s} busy={toggle.isPending} onToggle={() => onToggle(s)} />
+                        <Button variant="subtle" size="sm" onClick={() => { setDone(null); setDeclaring(s) }}>Déclarer une absence<span className="sr-only"> pour {s.display_name}</span></Button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="hidden lg:block">
                 <Table head={['Coiffeuse', 'Prestations', 'État', 'Sur le site', '']} minWidth={820}>
                   {rows.map((s) => (
                     <tr key={s.id}>
@@ -72,24 +92,15 @@ export function StylistsPage() {
                           <strong>{s.display_name}</strong>
                         </span>
                       </td>
-                      <td className="text-sm">{s.services.length === s.services_total && s.services_total > 0 ? `Toutes les prestations (${s.services_total})` : s.services.length === 0 ? 'Aucune prestation' : `${s.services.slice(0, 3).join(', ')}${s.services.length > 3 ? '…' : ''} (${s.services.length})`}</td>
+                      <td className="text-sm">{servicesText(s)}</td>
                       <td><StateCell stylist={s} /></td>
-                      <td>
-                        <button type="button" role="switch" aria-checked={s.is_active} disabled={toggle.isPending}
-                          aria-label={`${s.display_name} visible sur le site`}
-                          onClick={() => toggle.mutate({ id: s.id, is_active: !s.is_active }, { onSuccess: () => setDone(s.is_active ? `${s.display_name} est masquée sur le site.` : `${s.display_name} est de nouveau visible sur le site.`) })}
-                          className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-                          <span className={cn('relative h-6 w-11 rounded-full transition-colors', s.is_active ? 'bg-[#166534]' : 'bg-[#a1a1aa]')}>
-                            <span className={cn('absolute top-0.5 size-5 rounded-full bg-white transition-all', s.is_active ? 'left-[22px]' : 'left-0.5')} />
-                          </span>
-                          {s.is_active ? 'Visible' : 'Masquée'}
-                        </button>
-                      </td>
+                      <td><VisibilitySwitch stylist={s} busy={toggle.isPending} onToggle={() => onToggle(s)} /></td>
                       <td className="text-right"><Button variant="subtle" size="sm" onClick={() => { setDone(null); setDeclaring(s) }}>Déclarer une absence<span className="sr-only"> pour {s.display_name}</span></Button></td>
                     </tr>
                   ))}
                 </Table>
-              )}
+                </div>
+              </>)}
             </Card>
             <div className="grid items-start gap-6 xl:grid-cols-2">
               {current && <AbsenceForm key={current.id} stylist={current} onClose={() => setDeclaring(null)} onSaved={setDone} />}
@@ -101,8 +112,24 @@ export function StylistsPage() {
   )
 }
 
+const servicesText = (s: StylistAdminRow) => s.services.length === s.services_total && s.services_total > 0 ? `Toutes les prestations (${s.services_total})`
+  : s.services.length === 0 ? 'Aucune prestation' : `${s.services.slice(0, 3).join(', ')}${s.services.length > 3 ? '…' : ''} (${s.services.length})`
+
+function VisibilitySwitch({ stylist: s, busy, onToggle }: { stylist: StylistAdminRow; busy: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={s.is_active} disabled={busy} aria-label={`${s.display_name} visible sur le site`} onClick={onToggle}
+      className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+      <span className={cn('relative h-6 w-11 rounded-full transition-colors', s.is_active ? 'bg-[#166534]' : 'bg-[#a1a1aa]')}>
+        <span className={cn('absolute top-0.5 size-5 rounded-full bg-white transition-all', s.is_active ? 'left-[22px]' : 'left-0.5')} />
+      </span>
+      {s.is_active ? 'Visible' : 'Masquée'}
+    </button>
+  )
+}
+
 function StateCell({ stylist: s }: { stylist: StylistAdminRow }) {
   const remove = useRemoveAbsence()
+  const [confirming, setConfirming] = useState(false)
   const next = s.absences[0]
   return (
     <div className="flex flex-col gap-1 text-sm">
@@ -110,10 +137,17 @@ function StateCell({ stylist: s }: { stylist: StylistAdminRow }) {
       {next && <span className="text-xs text-[#52525b]">{next.reason ? REASON_LABEL[next.reason] : 'Absence'}{s.absent_now ? ' · masquée sur le site pendant l’absence' : ''}</span>}
       {!next && !s.is_active && <span className="text-xs text-[#52525b]">Masquée : pas encore réservable par les clientes</span>}
       {s.absences.length > 1 && <span className="text-xs text-[#52525b]">+ {s.absences.length - 1} autre{s.absences.length > 2 ? 's' : ''} absence{s.absences.length > 2 ? 's' : ''} prévue{s.absences.length > 2 ? 's' : ''}</span>}
-      {next && (
-        <button type="button" disabled={remove.isPending} onClick={() => remove.mutate(next.id)} className="self-start text-xs font-semibold text-gold-text underline">
+      {next && !confirming && (
+        <button type="button" onClick={() => setConfirming(true)} className="min-h-11 self-start text-sm font-semibold text-gold-text underline">
           Retirer cette absence<span className="sr-only"> de {s.display_name}</span>
         </button>
+      )}
+      {next && confirming && (
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-xs">Elle redevient réservable ces jours-là.</span>
+          <Button variant="dark" size="sm" disabled={remove.isPending} onClick={() => remove.mutate(next.id, { onSettled: () => setConfirming(false) })}>Oui, retirer<span className="sr-only"> l’absence de {s.display_name}</span></Button>
+          <Button variant="subtle" size="sm" onClick={() => setConfirming(false)}>Non</Button>
+        </span>
       )}
     </div>
   )
@@ -131,6 +165,9 @@ function AbsenceForm({ stylist, onClose, onSaved }: { stylist: StylistAdminRow; 
   const [start, setStart] = useState('09:00')
   const [end, setEnd] = useState('12:00')
   const [error, setError] = useState<string | null>(null)
+  const errorBox = useRef<HTMLDivElement>(null)
+  // Le message d'erreur reçoit le focus (sinon il reste sur le bouton et l'erreur passe inaperçue)
+  useEffect(() => { if (error) errorBox.current?.focus() }, [error])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -178,7 +215,7 @@ function AbsenceForm({ stylist, onClose, onSaved }: { stylist: StylistAdminRow; 
             </div>
           )}
           <p className="text-[13px] text-[#52525b]">Le motif reste dans l’ERP : les clientes voient seulement que la coiffeuse n’est pas disponible ces jours-là. Elle revient toute seule dans la réservation après la date de fin.</p>
-          {error && <Feedback kind="error">{error}</Feedback>}
+          {error && <div ref={errorBox} tabIndex={-1} className="outline-none"><Feedback kind="error">{error}</Feedback></div>}
           <div className="flex flex-wrap gap-2.5">
             <Button type="submit" variant="dark" size="sm" disabled={add.isPending}>{add.isPending ? 'Enregistrement…' : 'Enregistrer l’absence'}</Button>
             <Button type="button" variant="subtle" size="sm" onClick={onClose}>Fermer</Button>

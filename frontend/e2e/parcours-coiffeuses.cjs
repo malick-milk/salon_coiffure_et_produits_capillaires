@@ -65,6 +65,7 @@ const publicStylists = async (page) => (await (await page.request.get(BASE + '/a
   log(true, 'Rendez-vous annulé avec le motif « coiffeuse indisponible »')
 
   await page.getByRole('button', { name: 'Retirer cette absence de Awa Dabo' }).click()
+  await page.getByRole('button', { name: 'Oui, retirer l’absence de Awa Dabo' }).click() // confirmation (rapport QA)
   await page.waitForFunction(() => !document.body.textContent.includes('Absente jusqu’au'))
   log((await publicStylists(page)).includes('Awa Dabo'), 'Absence retirée : Awa Dabo de nouveau proposée')
 
@@ -131,6 +132,8 @@ const publicStylists = async (page) => (await (await page.request.get(BASE + '/a
   await phone.getByRole('heading', { level: 1, name: 'Coiffeuses' }).waitFor()
   const width = await phone.evaluate(() => document.documentElement.scrollWidth)
   log(width <= 390, `Téléphone : la page tient dans l’écran (${width} px)`)
+  const declare = await phone.getByRole('button', { name: 'Déclarer une absence pour Awa Dabo' }).boundingBox()
+  log(declare !== null && declare.x >= 0 && declare.x + declare.width <= 390, 'Téléphone : « Déclarer une absence » visible sans défiler de côté (une carte par coiffeuse)')
   await phone.screenshot({ path: `${SHOTS}/123-coiffeuses-telephone.png`, fullPage: true })
 
   log(errors.length === 0, `Aucune erreur JavaScript${errors.length ? ' : ' + errors.join(' | ') : ''}`)

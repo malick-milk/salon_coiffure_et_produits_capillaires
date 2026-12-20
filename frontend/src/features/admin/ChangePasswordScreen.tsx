@@ -38,14 +38,22 @@ export function ChangePasswordScreen({ user, onLogout }: { user: User; onLogout:
     const local = passwordProblem(values.password, values.password_confirmation)
     if (!values.current_password) local.current_password = 'Recopiez le mot de passe provisoire reçu.'
     setErrors(local)
-    if (Object.keys(local).length) return
+    if (Object.keys(local).length) return focusFirst(local)
     try {
       await save.mutateAsync(values)
     } catch (err) {
       if (axios.isAxiosError<ValidationErrorBody>(err) && err.response?.data.errors) {
-        setErrors(Object.fromEntries(Object.entries(err.response.data.errors).map(([k, v]) => [k, v[0]])))
+        const server = Object.fromEntries(Object.entries(err.response.data.errors).map(([k, v]) => [k, v[0]])) as Partial<Record<Fields, string>>
+        setErrors(server)
+        focusFirst(server)
       }
     }
+  }
+
+  // Le focus va au premier champ en erreur (clavier, lecteur d'écran), pas sur le bouton
+  const focusFirst = (e: Partial<Record<Fields, string>>) => {
+    const first = (['current_password', 'password', 'password_confirmation'] as const).find((k) => e[k])
+    if (first) document.getElementById(`${p}-${first}`)?.focus()
   }
 
   const field = (k: Fields, label: string, autoComplete: string) => (

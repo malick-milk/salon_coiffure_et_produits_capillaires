@@ -49,6 +49,7 @@ class TeamAdminController extends Controller
             'password' => ['required', 'string', 'max:72', Password::min(10)->letters()->numbers()],
         ]);
         $user = User::create([...collect($data)->except('role')->all(), 'email' => Str::lower($data['email'])]);
+        $user->forceFill(['must_change_password' => true])->save(); // mot de passe choisi par la gérante : provisoire
         $user->assignRole($data['role']);
         activity('users')->performedOn($user)->causedBy($request->user())->withProperties(['role' => $data['role']])->event('created')->log('staff created');
 

@@ -155,7 +155,7 @@ export function OrderDetailPage() {
               <strong>{o.fulfillment_method === 'delivery' ? `Livraison · ${o.delivery_zone}` : o.pickup_point ? `Point de retrait · ${o.pickup_point.name} (${o.pickup_point.city})` : 'Retrait au salon'}</strong>
               {o.pickup_code && <><br />Code de retrait de la cliente : <strong>{o.pickup_code}</strong></>}
               {o.picked_up_at && <><br />Remise confirmée par le partenaire le {dateTime(o.picked_up_at)}</>}
-              {o.shipping_address && <><br />{o.shipping_address.address_line}{o.shipping_address.district && `, ${o.shipping_address.district}`}, {o.shipping_address.city}{o.shipping_address.landmark && <><br />Repère : {o.shipping_address.landmark}</>}</>}
+              {o.shipping_address && <><br />{[o.shipping_address.address_line, o.shipping_address.district, o.shipping_address.city].filter(Boolean).join(', ')}{o.shipping_address.landmark && <><br />Repère : {o.shipping_address.landmark}</>}</>}
             </p>
             {o.customer_notes && <p className="rounded-lg bg-[#f4f4f5] p-3 text-sm">« {o.customer_notes} »</p>}
             {o.cancellation_reason && <p className="text-sm text-[#7f1d1d]">Motif d’annulation : {o.cancellation_reason}</p>}

@@ -11,7 +11,7 @@ return [
     'boolean' => ':Attribute doit être vrai ou faux.',
     'confirmed' => 'La confirmation de :attribute ne correspond pas.',
     'current_password' => 'Le mot de passe actuel est incorrect.',
-    'different' => ':Attribute doit être différent de :other.',
+    'different' => ':Attribute et :other doivent être différents.',
     'date' => ':Attribute n’est pas une date valide.',
     'date_format' => ':Attribute doit respecter le format :format.',
     'after' => ':Attribute doit être postérieur à :date.',
@@ -68,7 +68,7 @@ return [
     ],
 
     'attributes' => [
-        'current_password' => 'le mot de passe actuel', 'job' => 'le métier', 'create_account' => 'le compte ERP', 'all_day' => 'toute la journée',
+        'current_password' => 'le mot de passe actuel', 'start_time' => 'l’heure de début', 'end_time' => 'l’heure de fin', 'job' => 'le métier', 'create_account' => 'le compte ERP', 'all_day' => 'toute la journée',
         'quiz_answer' => 'la réponse du questionnaire', 'quiz_replace' => 'la confirmation du remplacement',
         // Accord pour les offres (28 novembre 2026)
         'marketing_consent' => 'l’accord pour les offres', 'marketing_email' => 'les nouveautés et offres', 'resserrage_reminders' => 'les rappels de resserrage', 'marketing' => 'le filtre des offres',
