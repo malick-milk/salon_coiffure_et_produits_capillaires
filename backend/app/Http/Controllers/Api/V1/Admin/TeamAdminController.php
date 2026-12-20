@@ -23,7 +23,7 @@ use Spatie\Permission\Models\Role;
 /** Utilisateurs du personnel, rôles et journal d'audit (EF-ERP-07 à 09) */
 class TeamAdminController extends Controller
 {
-    private const STAFF_ROLES = ['super_admin', 'manager', 'cashier', 'stylist', 'stock_keeper'];
+    public const STAFF_ROLES = ['super_admin', 'manager', 'cashier', 'stylist', 'stock_keeper', 'analyst'];
 
     public function users(): JsonResponse
     {

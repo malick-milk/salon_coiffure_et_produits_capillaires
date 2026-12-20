@@ -59,6 +59,68 @@ Le module ne fait pas encore les **bulletins de paie**, le calcul de l'**IR**, d
 
 ---
 
+## 1 bis. Nouvel employé, coiffeuses et analyste de données (20 décembre 2026)
+
+Maquettes validées le 20 décembre 2026 (« ERP : les coiffeuses et leurs absences », « Réservation : coiffeuse absente »,
+« ERP : nouvel employé avec son métier »).
+
+### « Nouvel employé » (Contrats et RH)
+
+Un seul formulaire pour **la personne, son métier, son contrat et son accès à l'ERP** :
+
+| Métier | Poste proposé | Accès ERP proposé | Particularité |
+|---|---|---|---|
+| Coiffeuse | Coiffeuse | Coiffeur(se) : son planning | fiche « Coiffeuses » créée **masquée** |
+| Apprentie coiffeuse | Apprentie coiffeuse | Coiffeur(se) | contrat d'apprentissage, fiche masquée |
+| Caissière | Caissière | Caissier(ère) | |
+| Gestionnaire de stock | Gestionnaire de stock | Gestionnaire de stock | |
+| Livreur | Livreur | **aucun compte** | contrat prestataire |
+| Analyste de données | Analyste de données | **Analyste de données** (nouveau) | voir plus bas |
+| Autre métier | nom libre | choisi à la main | |
+
+- Le rôle proposé se change ; **« Propriétaire » ne se donne jamais ici** (seulement dans « Équipe et rôles »).
+- **Mot de passe provisoire** : 12 caractères faciles à recopier, créés par le serveur, **affichés une seule fois**
+  après l'enregistrement (jamais enregistrés en clair, jamais dans le journal). Donnez-le en main propre.
+- À sa **première connexion**, l'ERP refuse tout tant que la personne n'a pas choisi son propre mot de passe
+  (écran « Bienvenue … », vérifié par le serveur : middleware `EnsurePasswordChanged`).
+
+### Le rôle « Analyste de données »
+
+Il voit les **chiffres**, jamais **l'identité des clientes** (loi 2008-12, principe de minimisation) :
+
+- ✓ tableau de bord, analyses, exports CSV (déjà sans nom ni téléphone), produits et stock en lecture,
+  commandes et rendez-vous en lecture avec **« Cliente n°42 »** à la place du nom ;
+- × salaires, contrats, pièces d'identité, comptes et rôles, toute modification, noms, téléphones, e-mails,
+  adresses et notes des clientes.
+
+Techniquement : une nouvelle permission `customers.identity` (voir le nom des clientes), donnée à tout le
+personnel **sauf** l'analyste ; sans elle, l'API remplace le nom par « Cliente n°… » et vide téléphone, e-mail,
+adresse et notes (`App\Support\CustomerIdentity`).
+
+### « Coiffeuses » (Administration, gérante et manager)
+
+- **Sur le site : visible / masquée.** Masquée = jamais proposée à la réservation.
+- **Déclarer une absence** : motif (maladie, congé, formation, autre), du … au … (inclus), toute la journée ou
+  de … à …. Le **motif reste dans l'ERP** : les clientes voient seulement que la coiffeuse n'est pas disponible.
+- Absente **aujourd'hui** (journée entière) : elle disparaît de « Avec qui ? » sur le site ; ses jours d'absence n'ont
+  aucun créneau, y compris en « peu importe » (« première coiffeuse libre »). **Elle revient toute seule** après la
+  date de fin. Une absence de quelques heures bloque seulement ces heures.
+- **Les rendez-vous déjà pris ne sont pas annulés tout seuls** : la page les liste avec **« Confier à … »** (seulement
+  les coiffeuses vraiment libres : visibles, qui font la prestation, ni absentes ni occupées) ou **« Annuler »**
+  (la cliente reçoit l'e-mail habituel avec le motif « Votre coiffeuse est indisponible ce jour-là », jamais « maladie »).
+- **Qui peut déclarer une absence ?** La gérante (propriétaire) et le manager (permission `stylists.manage`).
+  La caisse ne le peut pas pour l'instant ; c'est une ligne à changer dans `RolesAndPermissionsSeeder` si besoin.
+
+### Après le `git pull`
+
+```bash
+php artisan migrate
+php artisan db:seed --class=RolesAndPermissionsSeeder
+```
+
+La seconde commande crée le rôle « Analyste de données » et les permissions `stylists.manage` et
+`customers.identity` (à refaire aussi en production, voir 11_DEPLOIEMENT.md).
+
 ## 2. Les règles du travail au Sénégal (ce qu'il faut savoir)
 
 ### Une loi toute neuve

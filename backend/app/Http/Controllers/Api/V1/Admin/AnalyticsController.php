@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\Analytics\AnalyticsService;
 use App\Services\Analytics\CsvExporter;
+use App\Support\CustomerIdentity;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,12 @@ class AnalyticsController extends Controller
     {
         [$from, $to] = $this->period($request);
 
-        return response()->json(['data' => $analytics->overview($from, $to)]);
+        $data = $analytics->overview($from, $to);
+        if (! CustomerIdentity::visible($request->user())) { // analyste : les meilleures clientes restent des numéros
+            $data['top_customers'] = array_map(fn (array $c) => ['name' => CustomerIdentity::anonymous($c['customer_id'])] + $c, $data['top_customers']);
+        }
+
+        return response()->json(['data' => $data]);
     }
 
     public function export(Request $request, string $dataset, CsvExporter $exporter): StreamedResponse

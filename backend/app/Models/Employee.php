@@ -31,7 +31,7 @@ class Employee extends Model
 {
     use LogsActivity;
 
-    protected $fillable = ['first_name', 'last_name', 'phone', 'birth_date', 'address', 'id_number', 'ipres_number', 'css_number', 'user_id', 'stylist_id'];
+    protected $fillable = ['first_name', 'last_name', 'job', 'phone', 'birth_date', 'address', 'id_number', 'ipres_number', 'css_number', 'user_id', 'stylist_id'];
 
     protected function casts(): array
     {

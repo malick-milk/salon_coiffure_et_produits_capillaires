@@ -89,6 +89,7 @@ export const router = createBrowserRouter([
       { path: 'fabrication', lazy: async () => ({ Component: (await admin()).ProductionPage }) },
       { path: 'equipe', lazy: async () => ({ Component: (await admin()).TeamPage }) },
       { path: 'audit', lazy: async () => ({ Component: (await admin()).AuditPage }) },
+      { path: 'coiffeuses', lazy: async () => ({ Component: (await admin()).StylistsPage }) },
       { path: 'contrats', lazy: async () => ({ Component: (await admin()).HrListPage }) },
       { path: 'contrats/nouveau', lazy: async () => ({ Component: (await admin()).HrSheetPage }) },
       { path: 'contrats/:id', lazy: async () => ({ Component: (await admin()).HrSheetPage }) },

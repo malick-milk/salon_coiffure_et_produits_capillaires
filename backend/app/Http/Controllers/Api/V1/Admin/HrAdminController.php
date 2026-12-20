@@ -33,6 +33,18 @@ class HrAdminController extends Controller
 {
     private const DISK = 'local'; // storage/app/private : jamais servi par le site public
 
+    /**
+     * « Le métier » (maquette « Nouvel employé », 20 décembre 2026) → rôle ERP PROPOSÉ (modifiable), null = pas de compte.
+     * Le livreur est un prestataire : jamais de compte. « Autre métier » : nom libre, rôle choisi à la main.
+     */
+    public const JOBS = [
+        'hairdresser' => 'stylist', 'apprentice' => 'stylist', 'cashier' => 'cashier', 'stock_keeper' => 'stock_keeper',
+        'delivery' => null, 'analyst' => 'analyst', 'other' => null,
+    ];
+
+    /** Rôles qu'on peut donner à la création : jamais « propriétaire » (super_admin), qui se donne dans « Équipe et rôles » */
+    public const ACCOUNT_ROLES = ['manager', 'cashier', 'stylist', 'stock_keeper', 'analyst'];
+
     /** Liste « L'équipe » : contrats en cours, alertes en haut, contrats terminés à part, masse salariale du mois */
     public function index(): JsonResponse
     {
@@ -59,19 +71,70 @@ class HrAdminController extends Controller
         return response()->json(['data' => $this->sheet($employee), 'options' => $this->options()]);
     }
 
-    /** « + Nouveau contrat » : la personne et son contrat en une fois */
+    /**
+     * « Nouvel employé » : la personne, son métier, son contrat et son accès à l'ERP, en une fois.
+     * - create_account : compte ERP avec un mot de passe PROVISOIRE (montré une seule fois, à changer à la 1re connexion) ;
+     * - coiffeuse ou apprentie : sa fiche « Coiffeuses » est créée MASQUÉE (pas réservable tant que la gérante ne l'active pas).
+     */
     public function store(Request $request): JsonResponse
     {
         $data = $this->validated($request, null);
+        $account = $request->validate([
+            'create_account' => ['sometimes', 'boolean'],
+            'email' => ['exclude_unless:create_account,true', 'required', 'email:rfc', 'max:191', Rule::unique('users', 'email')],
+            'role' => ['exclude_unless:create_account,true', 'required', Rule::in(self::ACCOUNT_ROLES)],
+        ]);
+        $job = $data['job'] ?? null;
+        if (($account['create_account'] ?? false) && $job === 'delivery') {
+            throw ValidationException::withMessages(['create_account' => 'Le livreur est un prestataire : il n’a pas de compte ERP.']);
+        }
+        if (($account['create_account'] ?? false) && ! empty($data['phone']) && User::query()->where('phone', $data['phone'])->exists()) {
+            throw ValidationException::withMessages(['phone' => 'Ce téléphone est déjà celui d’un compte : laissez-le vide ou liez le compte existant.']);
+        }
         $this->checkTerms($data);
-        $employee = DB::transaction(function () use ($data, $request) {
-            $employee = Employee::create(collect($data)->only($this->employeeFields())->all());
+
+        $password = null;
+        $employee = DB::transaction(function () use ($data, $account, $job, $request, &$password) {
+            $fields = collect($data)->only($this->employeeFields())->all();
+            if ($account['create_account'] ?? false) {
+                $password = self::temporaryPassword();
+                $user = User::create([
+                    'first_name' => $data['first_name'], 'last_name' => $data['last_name'], 'email' => Str::lower($account['email']),
+                    'phone' => $data['phone'] ?? null, 'password' => $password,
+                ]);
+                $user->forceFill(['must_change_password' => true])->save();
+                $user->assignRole($account['role']);
+                activity('users')->performedOn($user)->causedBy($request->user())->withProperties(['role' => $account['role']])->event('created')->log('staff created');
+                $fields['user_id'] = $user->id;
+            }
+            if (in_array($job, ['hairdresser', 'apprentice'], true) && empty($fields['stylist_id'])) {
+                $fields['stylist_id'] = Stylist::create([
+                    'user_id' => $fields['user_id'] ?? null, 'display_name' => $data['first_name'].' '.$data['last_name'], 'is_active' => false,
+                ])->id;
+            }
+            $employee = Employee::create($fields);
             $employee->contracts()->create([...collect($data)->only($this->contractFields())->all(), 'created_by' => $request->user()->id]);
 
             return $employee;
         });
 
-        return response()->json(['data' => $this->sheet($employee->fresh())], 201);
+        // Le mot de passe provisoire n'est JAMAIS enregistré en clair ni journalisé : cette réponse est la seule fois où il apparaît
+        return response()->json(['data' => $this->sheet($employee->fresh()), 'temporary_password' => $password], 201);
+    }
+
+    /** 12 caractères lisibles (sans 0/O ni 1/l), avec lettres et chiffres : il se dicte et se recopie sans erreur */
+    public static function temporaryPassword(): string
+    {
+        $letters = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ';
+        $digits = '23456789';
+        $all = $letters.$digits;
+        $chars = [$letters[random_int(0, strlen($letters) - 1)], $digits[random_int(0, strlen($digits) - 1)]];
+        while (count($chars) < 12) {
+            $chars[] = $all[random_int(0, strlen($all) - 1)];
+        }
+        shuffle($chars);
+
+        return implode('', $chars);
     }
 
     /** « Enregistrer » sur la fiche : la personne et son contrat en cours */
@@ -225,6 +288,7 @@ class HrAdminController extends Controller
         return $request->validate([
             'first_name' => [$req, 'string', 'min:2', 'max:100'],
             'last_name' => [$req, 'string', 'min:2', 'max:100'],
+            'job' => ['nullable', Rule::in(array_keys(self::JOBS))],
             'phone' => ['nullable', 'string', 'regex:'.Phone::SENEGAL_MOBILE],
             'birth_date' => ['nullable', 'date_format:Y-m-d', 'before:today'],
             'address' => ['nullable', 'string', 'max:191'],
@@ -260,7 +324,7 @@ class HrAdminController extends Controller
     /** @return list<string> */
     private function employeeFields(): array
     {
-        return ['first_name', 'last_name', 'phone', 'birth_date', 'address', 'id_number', 'ipres_number', 'css_number', 'user_id', 'stylist_id'];
+        return ['first_name', 'last_name', 'job', 'phone', 'birth_date', 'address', 'id_number', 'ipres_number', 'css_number', 'user_id', 'stylist_id'];
     }
 
     /** @return list<string> */
@@ -328,7 +392,7 @@ class HrAdminController extends Controller
 
         return [
             'id' => $e->id,
-            'employee' => [...$e->only(['first_name', 'last_name', 'phone', 'address', 'id_number', 'ipres_number', 'css_number', 'user_id', 'stylist_id']),
+            'employee' => [...$e->only(['first_name', 'last_name', 'job', 'phone', 'address', 'id_number', 'ipres_number', 'css_number', 'user_id', 'stylist_id']),
                 'birth_date' => $e->birth_date?->toDateString(), 'name' => $e->fullName()],
             'contract' => $c ? $this->contractRow($c->setRelation('employee', $e)) : null,
             'contracts' => $e->contracts->sortByDesc('starts_on')->values()->map(fn (EmploymentContract $x) => [
@@ -364,7 +428,7 @@ class HrAdminController extends Controller
     private function options(): array
     {
         return [
-            'users' => User::query()->role(['super_admin', 'manager', 'cashier', 'stylist', 'stock_keeper'])->orderBy('first_name')->get()
+            'users' => User::query()->role(TeamAdminController::STAFF_ROLES)->orderBy('first_name')->get()
                 ->map(fn (User $u) => ['id' => $u->id, 'name' => trim($u->first_name.' '.$u->last_name)]),
             'stylists' => Stylist::query()->orderBy('display_name')->get()->map(fn (Stylist $s) => ['id' => $s->id, 'name' => $s->display_name]),
         ];

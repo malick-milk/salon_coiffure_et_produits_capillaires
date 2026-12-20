@@ -67,7 +67,7 @@ export function PlanningPage() {
                     <strong className="w-14 text-lg">{b.starts_at.slice(11, 16)}</strong>
                     <span className="flex min-w-52 flex-1 flex-col text-sm">
                       <span className="font-semibold">{b.service_name} · {formatDuration(b.duration_minutes)} · {formatPrice(b.price)}</span>
-                      <span className="text-[#52525b]">{b.customer_name} ({b.customer_phone}) · avec {b.stylist_name} · {b.reference}</span>
+                      <span className="text-[#52525b]">{b.customer_name}{b.customer_phone ? ` (${b.customer_phone})` : ''} · avec {b.stylist_name} · {b.reference}</span>
                       {b.customer_notes && <span className="text-[#52525b]">« {b.customer_notes} »</span>}
                     </span>
                     <StatusBadge kind="booking" status={b.status} />

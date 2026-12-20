@@ -21,5 +21,6 @@ export const ROLE_LABELS: Record<string, string> = {
   cashier: 'Caissier(ère)',
   stylist: 'Coiffeur(se)',
   stock_keeper: 'Gestionnaire de stock',
+  analyst: 'Analyste de données',
   customer: 'Client',
 }

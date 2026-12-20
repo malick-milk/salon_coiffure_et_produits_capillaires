@@ -10,6 +10,7 @@ use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
+use App\Support\CustomerIdentity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ class DashboardController extends Controller
     {
         $today = now()->startOfDay();
         $canSeeMoney = $request->user()->can('analytics.view');
+        $user = $request->user();
 
         $revenue = function ($from, $to) {
             $products = (int) Order::query()->where('payment_status', PaymentStatus::Paid)->whereBetween('paid_at', [$from, $to])->sum('total');
@@ -58,14 +60,14 @@ class DashboardController extends Controller
             'agenda' => Booking::query()->whereDate('starts_at', $today)->whereNot('status', BookingStatus::Cancelled)
                 ->with(['customer', 'stylist'])->orderBy('starts_at')->get()
                 ->map(fn (Booking $b) => ['reference' => $b->reference, 'time' => $b->starts_at->format('H:i'), 'service_name' => $b->service_name,
-                    'customer_name' => $b->customer->fullName(), 'stylist_name' => $b->stylist->display_name, 'status' => $b->status->value]),
+                    'customer_name' => CustomerIdentity::name($b->customer, $user), 'stylist_name' => $b->stylist->display_name, 'status' => $b->status->value]),
             'stock_alerts' => Product::query()->active()->whereColumn('stock_quantity', '<=', 'low_stock_threshold')->orderBy('stock_quantity')
                 ->get(['id', 'name', 'unit_size', 'stock_quantity', 'low_stock_threshold'])
                 ->map(fn (Product $p) => ['id' => $p->id, 'name' => $p->displayName(), 'stock' => $p->stock_quantity, 'threshold' => $p->low_stock_threshold]),
             'top_products' => $topProducts->map(fn ($r) => ['name' => $r->name, 'units' => (int) $r->units,
                 'revenue' => $canSeeMoney ? (int) $r->revenue : null, 'margin' => $canSeeMoney && $r->margin !== null ? (int) $r->margin : null]),
             'recent_orders' => Order::query()->with('customer')->latest('placed_at')->limit(6)->get()
-                ->map(fn (Order $o) => ['reference' => $o->reference, 'customer_name' => $o->customer->fullName(), 'channel' => $o->channel->value,
+                ->map(fn (Order $o) => ['reference' => $o->reference, 'customer_name' => CustomerIdentity::name($o->customer, $user), 'channel' => $o->channel->value,
                     'fulfillment_method' => $o->fulfillment_method->value, 'status' => $o->status->value, 'payment_status' => $o->payment_status->value, 'total' => $o->total]),
         ]]);
     }

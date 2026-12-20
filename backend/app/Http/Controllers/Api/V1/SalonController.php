@@ -29,7 +29,10 @@ class SalonController extends Controller
     public function stylists(Request $request): AnonymousResourceCollection
     {
         $request->validate(['service_id' => ['nullable', 'integer']]);
+        // Absente aujourd'hui (maladie, congé…) : pas proposée ; elle revient seule après la date de fin.
+        // Une absence plus tard est gérée par les créneaux (AvailabilityService bloque ces jours-là).
         $stylists = Stylist::query()->active()->with('services:id')
+            ->whereDoesntHave('timeOff', fn ($t) => $t->where('starts_at', '<=', now())->where('ends_at', '>', now())->whereRaw('TIMESTAMPDIFF(HOUR, starts_at, ends_at) >= 24'))
             ->when($request->integer('service_id'), fn ($q, $id) => $q->whereHas('services', fn ($s) => $s->whereKey($id)))
             ->orderBy('display_name')->get();
 

@@ -24,6 +24,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string|null $email
  * @property Carbon|null $email_verified_at
  * @property Carbon|null $last_login_at
+ * @property bool $must_change_password
  * @property string $password
  * @property bool $is_active
  * @property Carbon|null $created_at
@@ -39,6 +40,9 @@ class User extends Authenticatable
     /** Liste blanche des champs remplissables en masse (protection « mass assignment ») */
     protected $fillable = ['first_name', 'last_name', 'email', 'phone', 'password', 'is_active'];
 
+    /** Valeurs par défaut (le mode strict refuse un attribut absent d'un modèle tout juste créé) */
+    protected $attributes = ['must_change_password' => false];
+
     /** Jamais renvoyés en JSON */
     protected $hidden = ['password', 'remember_token'];
 
@@ -49,6 +53,7 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'password' => 'hashed', // toute affectation est automatiquement hachée (bcrypt)
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
         ];
     }
 

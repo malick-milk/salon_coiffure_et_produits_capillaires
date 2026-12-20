@@ -30,7 +30,7 @@ export interface Dashboard {
 export interface AdminOrderRow {
   reference: string
   customer_name: string
-  customer_phone: string
+  customer_phone: string | null // null pour l’analyste (identité des clientes masquée)
   customer_type: 'individual' | 'reseller'
   channel: 'online' | 'store'
   fulfillment_method: FulfillmentMethod
@@ -44,7 +44,7 @@ export interface AdminOrderRow {
 export type PaymentMethod = 'cash' | 'wave' | 'orange_money' | 'free_money' | 'card' | 'bank_transfer'
 
 export interface AdminOrderDetail extends OrderDetail {
-  customer: { name: string; phone: string; email: string | null; type: 'individual' | 'reseller' }
+  customer: { name: string; phone: string | null; email: string | null; type: 'individual' | 'reseller' }
   channel: 'online' | 'store'
   customer_notes: string | null
   cancellation_reason: string | null
@@ -61,7 +61,7 @@ export interface AdminBooking {
   stylist_id: number
   stylist_name: string
   customer_name: string
-  customer_phone: string
+  customer_phone: string | null // null pour l’analyste (identité des clientes masquée)
   starts_at: string
   duration_minutes: number
   price: Money
@@ -473,8 +473,10 @@ export type HrEndReason = 'converted' | 'end_of_term' | 'resigned' | 'dismissed'
 export interface HrAlert { kind: 'ending' | 'overdue' | 'trial' | 'unsigned'; level: 'warning' | 'danger'; title: string; text: string; date: string | null; employee_id?: number }
 export interface HrRow { id: number; name: string; position: string; type: ContractType; starts_on: string; ends_on: string | null; base_salary: number | null; commission_rate: number; state: HrState }
 export interface HrIndex { data: HrRow[]; ended: HrRow[]; alerts: HrAlert[]; payroll: { month: string; base_total: number; commissions: number } }
+/** Le métier (« Nouvel employé », 20 décembre 2026) ; le poste du contrat reste un texte libre */
+export type HrJob = 'hairdresser' | 'apprentice' | 'cashier' | 'stock_keeper' | 'delivery' | 'analyst' | 'other'
 export interface HrEmployeeFields {
-  first_name: string; last_name: string; phone: string | null; birth_date: string | null; address: string | null
+  first_name: string; last_name: string; job: HrJob | null; phone: string | null; birth_date: string | null; address: string | null
   id_number: string | null; ipres_number: string | null; css_number: string | null; user_id: number | null; stylist_id: number | null
 }
 export interface HrContractFields {
@@ -498,3 +500,21 @@ export interface HrSheet {
 }
 export interface HrOptions { users: { id: number; name: string }[]; stylists: { id: number; name: string }[] }
 export type HrInput = HrEmployeeFields & HrContractFields
+/** Compte ERP créé avec la fiche : mot de passe PROVISOIRE renvoyé une seule fois par le serveur */
+export interface HrAccountInput { create_account: boolean; email: string | null; role: string | null }
+export type HrCreateInput = HrInput & HrAccountInput
+
+/** ERP « Coiffeuses » (20 décembre 2026). Le motif d'absence reste dans l'ERP, jamais sur le site */
+export type AbsenceReason = 'sick' | 'leave' | 'training' | 'other'
+export interface StylistAbsence { id: number; reason: AbsenceReason | null; all_day: boolean; from: string; to: string; start_time: string | null; end_time: string | null }
+export interface AbsenceInput { reason: AbsenceReason; from: string; to: string; all_day: boolean; start_time?: string; end_time?: string }
+export interface StylistAdminRow {
+  id: number
+  display_name: string
+  is_active: boolean
+  services: string[]
+  services_total: number
+  absent_now: boolean
+  absences: StylistAbsence[]
+  bookings_to_handle: { reference: string; starts_at: string; service_name: string; customer_name: string; status: string; free_stylists: { id: number; name: string }[] }[]
+}

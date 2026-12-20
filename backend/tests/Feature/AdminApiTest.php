@@ -60,7 +60,7 @@ class AdminApiTest extends TestCase
 
     public function test_l_utilisateur_connecte_expose_ses_permissions_pour_les_menus(): void
     {
-        $this->actingAs($this->staff('stylist'))->getJson('/api/v1/auth/me')->assertJsonPath('data.permissions', ['bookings.view']);
+        $this->actingAs($this->staff('stylist'))->getJson('/api/v1/auth/me')->assertJsonPath('data.permissions', ['bookings.view', 'customers.identity']);
     }
 
     // ---------- Commandes : machine à états ----------
@@ -214,6 +214,6 @@ class AdminApiTest extends TestCase
 
         $this->patchJson("/api/v1/admin/users/{$this->admin->id}", ['role' => 'cashier'])
             ->assertUnprocessable()->assertJsonPath('message', 'Vous ne pouvez pas retirer vos propres droits d’administration.');
-        $this->getJson('/api/v1/admin/roles')->assertOk()->assertJsonFragment(['name' => 'stylist', 'permissions' => ['bookings.view']]);
+        $this->getJson('/api/v1/admin/roles')->assertOk()->assertJsonFragment(['name' => 'stylist', 'permissions' => ['bookings.view', 'customers.identity']]);
     }
 }

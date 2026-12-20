@@ -20,7 +20,12 @@ class RolesAndPermissionsSeeder extends Seeder
         'hr.manage', // contrats et RH (26 novembre 2026) : la propriétaire seulement
         'customers.stats', // montants dépensés par cliente (28 novembre 2026) : pas la caisse
         'customers.consent', // noter l'accord aux offres donné au salon (28 novembre 2026)
+        'stylists.manage', // coiffeuses visibles ou masquées, absences (20 décembre 2026) : gérante et manager
+        'customers.identity', // voir le nom, le téléphone et l'e-mail des clientes dans l'ERP : tout le personnel SAUF l'analyste
     ];
+
+    /** L'analyste de données voit les chiffres, jamais l'identité des clientes (loi 2008-12 : minimisation) */
+    public const ANALYST = ['analytics.view', 'products.view', 'stock.view', 'orders.view', 'bookings.view'];
 
     public function run(): void
     {
@@ -33,9 +38,10 @@ class RolesAndPermissionsSeeder extends Seeder
         $roles = [
             'super_admin' => self::PERMISSIONS, // propriétaire : tout
             'manager' => array_values(array_diff(self::PERMISSIONS, ['analytics.view', 'users.manage', 'roles.manage', 'audit.view', 'hr.manage'])),
-            'cashier' => ['products.view', 'stock.view', 'orders.view', 'orders.manage', 'customers.view', 'customers.consent', 'invoices.view'],
-            'stylist' => ['bookings.view'],
+            'cashier' => ['products.view', 'stock.view', 'orders.view', 'orders.manage', 'customers.view', 'customers.consent', 'customers.identity', 'invoices.view'],
+            'stylist' => ['bookings.view', 'customers.identity'],
             'stock_keeper' => ['products.view', 'stock.view', 'stock.adjust', 'production.manage', 'purchases.manage'],
+            'analyst' => self::ANALYST,
             'customer' => [],
         ];
         foreach ($roles as $role => $permissions) {

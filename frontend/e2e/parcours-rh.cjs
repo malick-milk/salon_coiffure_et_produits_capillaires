@@ -3,7 +3,7 @@
  * 1. Liste : les 3 alertes de la démo (contrat non signé, fin d'essai, fin de CDD) et l'équipe.
  * 2. Fiche de Fatou (CDD qui finit) : « Passer en CDI » → le contrat devient un CDI.
  * 3. Mariama (apprentie) : ajouter le contrat signé (PDF) → l'alerte « Contrat non signé » disparaît.
- * 4. Nouveau contrat : la fin d'un CDD est exigée, 2 ans au plus (règle du serveur), puis enregistré.
+ * 4. Nouvel employé : la fin d'un CDD est exigée, 2 ans au plus (règle du serveur), puis enregistré.
  * 5. « Télécharger le contrat » : un PDF enregistré ; une pièce du dossier aussi. Une caissière ne voit ni le menu ni les contrats.
  * Utilisation : API Laravel + site lancés (base fraîche), puis
  *   node e2e/parcours-rh.cjs ./captures
@@ -66,9 +66,9 @@ async function login(page, email, pw) {
   log(!after.includes('Mariama Diop'), 'Contrat signé ajouté : l’alerte « Contrat non signé » de Mariama disparaît')
   log(after.includes('Fatou Ndiaye, coiffeuse : le contrat signé'), 'Le nouveau CDI de Fatou est à faire signer : il apparaît dans les alertes')
 
-  // 4. Nouveau contrat
-  await page.getByRole('link', { name: 'Nouveau contrat' }).click()
-  await page.getByLabel('Prénom *').fill('Aïda')
+  // 4. Nouvel employé (sans métier ni compte : comme avant le 20 décembre 2026)
+  await page.getByRole('link', { name: 'Nouvel employé' }).click()
+  await page.getByLabel('Prénom *', { exact: true }).fill('Aïda')
   await page.getByLabel('Nom *', { exact: true }).fill('Sy')
   await page.getByLabel('Téléphone').fill('77 222 33 44')
   await page.locator('label').filter({ hasText: /^CDD/ }).click()
@@ -84,7 +84,7 @@ async function login(page, email, pw) {
   await page.getByLabel('Salaire fixe mensuel brut (F CFA)').fill('90000')
   await page.getByRole('button', { name: 'Enregistrer' }).click()
   await page.getByRole('heading', { level: 1, name: 'Aïda Sy · Coiffeuse' }).waitFor()
-  log(await page.getByRole('status').filter({ hasText: 'Contrat enregistré.' }).count() === 1, 'Nouveau contrat enregistré, fiche ouverte')
+  log(await page.getByRole('status').filter({ hasText: 'Employé enregistré.' }).count() === 1, 'Nouvel employé enregistré, fiche ouverte')
 
   // 5. Télécharger le contrat, en CLIQUANT comme la gérante (bug du 26 novembre : le lien « Imprimer » ouvrait
   //    un onglet sans Referer → « Non authentifié ». Le test d'avant ajoutait lui-même le Referer et ne le voyait pas.)

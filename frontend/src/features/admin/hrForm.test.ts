@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { HrSheet } from '@/types/admin'
-import { daysUntil, EMPTY_FORM, historyLine, missingFields, nextDay, toPayload } from './hrForm'
+import { applyJob, daysUntil, EMPTY_FORM, historyLine, missingFields, nextDay, toCreatePayload, toPayload } from './hrForm'
 
 describe('Contrats et RH : formulaire', () => {
   it('vide la date de fin pour un CDI, la garde pour un CDD', () => {
@@ -26,5 +26,25 @@ describe('Contrats et RH : formulaire', () => {
     expect(historyLine(h({ attributes: { commission_rate: '10.00' }, old: { commission_rate: '8.00' } }))).toBe('commission 8 % → 10 %')
     expect(historyLine(h({}, 'document_added'))).toBe('Document ajouté')
     expect(historyLine(h({}, 'created'))).toBe('Contrat créé')
+  })
+
+  it('le métier remplit le poste, le contrat et propose l’accès (nouvel employé)', () => {
+    const analyst = applyJob(EMPTY_FORM, 'analyst')
+    expect([analyst.position, analyst.role, analyst.create_account, analyst.type]).toEqual(['Analyste de données', 'analyst', '1', 'cdi'])
+    const apprentice = applyJob(analyst, 'apprentice')
+    expect([apprentice.position, apprentice.role, apprentice.type]).toEqual(['Apprentie coiffeuse', 'stylist', 'apprentissage'])
+    // Revenir à un métier sans type imposé remet le CDI ; un poste tapé à la main est gardé
+    expect(applyJob(apprentice, 'cashier').type).toBe('cdi')
+    expect(applyJob({ ...analyst, position: 'Data analyst junior' }, 'cashier').position).toBe('Data analyst junior')
+    const delivery = applyJob(analyst, 'delivery')
+    expect([delivery.type, delivery.create_account]).toEqual(['prestataire', ''])
+  })
+
+  it('le livreur n’a jamais de compte ; un compte exige un e-mail et un accès', () => {
+    const base = { ...EMPTY_FORM, first_name: 'Malick', last_name: 'Sarr', position: 'Analyste', starts_on: '2027-01-04' }
+    expect(toCreatePayload({ ...base, job: 'delivery', create_account: '1', email: 'x@y.sn', role: 'cashier' })).toMatchObject({ create_account: false, email: null, role: null })
+    expect(toCreatePayload({ ...base, job: 'analyst', create_account: '1', email: ' Malick@DaboHair.com ', role: 'analyst' })).toMatchObject({ job: 'analyst', create_account: true, email: 'malick@dabohair.com', role: 'analyst' })
+    expect(Object.keys(missingFields({ ...base, job: 'analyst', create_account: '1', email: 'malick', role: '' }))).toEqual(['email', 'role'])
+    expect(missingFields({ ...base, job: 'delivery', create_account: '1' })).toEqual({})
   })
 })

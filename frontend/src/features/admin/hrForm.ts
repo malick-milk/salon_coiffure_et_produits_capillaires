@@ -2,7 +2,7 @@
  * Contrats et RH : libellés et passage formulaire ⇄ API (logique pure, testée dans hrForm.test.ts).
  * Les règles légales sont vérifiées par le SERVEUR (App\Services\Hr\ContractRules) ; ici, seulement le confort.
  */
-import type { ContractType, HrEndReason, HrInput, HrSheet, HrState, PayMethod } from '@/types/admin'
+import type { ContractType, HrCreateInput, HrEndReason, HrInput, HrJob, HrSheet, HrState, PayMethod } from '@/types/admin'
 
 export const CONTRACT_TYPES: { value: ContractType; label: string; hint: string }[] = [
   { value: 'cdi', label: 'CDI', hint: 'Sans date de fin' },
@@ -32,10 +32,45 @@ export const STATE: Record<HrState, { label: string; tone: 'success' | 'warning'
 
 export const isFixedTerm = (t: ContractType) => t === 'cdd' || t === 'apprentissage' || t === 'stage'
 
+/**
+ * « Le métier » : il remplit le poste du contrat et PROPOSE le rôle ERP (modifiable). Même table côté serveur :
+ * HrAdminController::JOBS. Le livreur est prestataire, sans compte ; « Autre métier » : nom libre, rôle à la main.
+ */
+export const JOBS: { value: HrJob; label: string; hint: string; position: string; role: string | null; type?: ContractType }[] = [
+  { value: 'hairdresser', label: 'Coiffeuse', hint: 'Planning + commission', position: 'Coiffeuse', role: 'stylist' },
+  { value: 'apprentice', label: 'Apprentie coiffeuse', hint: 'Planning, pas réservable au début', position: 'Apprentie coiffeuse', role: 'stylist', type: 'apprentissage' },
+  { value: 'cashier', label: 'Caissière', hint: 'Caisse et commandes', position: 'Caissière', role: 'cashier' },
+  { value: 'stock_keeper', label: 'Gestionnaire de stock', hint: 'Stock et fabrication', position: 'Gestionnaire de stock', role: 'stock_keeper' },
+  { value: 'delivery', label: 'Livreur', hint: 'Prestataire, sans accès ERP', position: 'Livreur', role: null, type: 'prestataire' },
+  { value: 'analyst', label: 'Analyste de données', hint: 'Analyses et exports', position: 'Analyste de données', role: 'analyst' },
+  { value: 'other', label: 'Autre métier', hint: 'Nom libre', position: '', role: null },
+]
+export const JOB_LABEL = Object.fromEntries(JOBS.map((j) => [j.value, j.label])) as Record<HrJob, string>
+
+/** Rôles proposés à la création (jamais « Propriétaire », qui se donne dans « Équipe et rôles ») */
+export const ACCOUNT_ROLES = ['stylist', 'cashier', 'stock_keeper', 'analyst', 'manager'] as const
+
 /** Champs du formulaire : tout en texte (ce que l'utilisatrice tape), converti à l'envoi */
-export type HrFormValues = Record<keyof HrInput, string>
+export type HrFormValues = Record<keyof HrInput | 'create_account' | 'email' | 'role', string>
+
+/** Choisir un métier : poste, type de contrat et accès proposés (le poste déjà tapé à la main est gardé) */
+export function applyJob(f: HrFormValues, job: HrJob): HrFormValues {
+  const next = JOBS.find((j) => j.value === job)
+  if (!next) return f
+  const previous = JOBS.find((j) => j.value === f.job)
+  const typed = f.position.trim() !== '' && f.position !== previous?.position
+  return {
+    ...f,
+    job,
+    position: typed ? f.position : next.position,
+    type: next.type ?? (previous?.type ? 'cdi' : f.type),
+    create_account: next.role ? '1' : '',
+    role: next.role ?? f.role,
+  }
+}
 
 export const EMPTY_FORM: HrFormValues = {
+  job: '', create_account: '', email: '', role: '',
   first_name: '', last_name: '', phone: '', birth_date: '', address: '', id_number: '', ipres_number: '', css_number: '', user_id: '', stylist_id: '',
   type: 'cdi', position: '', starts_on: '', ends_on: '', trial_ends_on: '', weekly_hours: '40', work_days: 'Lundi au samedi',
   base_salary: '', commission_rate: '0', pay_method: 'wave', signed_on: '',
@@ -48,7 +83,7 @@ export function formFromSheet(sheet: HrSheet): HrFormValues {
   const c = sheet.contract
   return {
     ...EMPTY_FORM,
-    ...Object.fromEntries((['first_name', 'last_name', 'phone', 'birth_date', 'address', 'id_number', 'ipres_number', 'css_number', 'user_id', 'stylist_id'] as const).map((k) => [k, str(e[k])])),
+    ...Object.fromEntries((['first_name', 'last_name', 'job', 'phone', 'birth_date', 'address', 'id_number', 'ipres_number', 'css_number', 'user_id', 'stylist_id'] as const).map((k) => [k, str(e[k])])),
     ...(c ? Object.fromEntries((['type', 'position', 'starts_on', 'ends_on', 'trial_ends_on', 'weekly_hours', 'work_days', 'base_salary', 'commission_rate', 'pay_method', 'signed_on'] as const).map((k) => [k, str(c[k])])) : {}),
   } as HrFormValues
 }
@@ -60,13 +95,19 @@ const intOrNull = (v: string) => (v.trim() === '' ? null : Number(v.replace(/[\s
 export function toPayload(f: HrFormValues): HrInput {
   const type = f.type as ContractType
   return {
-    first_name: f.first_name.trim(), last_name: f.last_name.trim(), phone: orNull(f.phone), birth_date: orNull(f.birth_date), address: orNull(f.address),
+    first_name: f.first_name.trim(), last_name: f.last_name.trim(), job: (orNull(f.job) as HrJob | null), phone: orNull(f.phone), birth_date: orNull(f.birth_date), address: orNull(f.address),
     id_number: orNull(f.id_number), ipres_number: orNull(f.ipres_number), css_number: orNull(f.css_number),
     user_id: intOrNull(f.user_id), stylist_id: intOrNull(f.stylist_id),
     type, position: f.position.trim(), starts_on: f.starts_on, ends_on: isFixedTerm(type) ? orNull(f.ends_on) : null, trial_ends_on: orNull(f.trial_ends_on),
     weekly_hours: intOrNull(f.weekly_hours), work_days: orNull(f.work_days), base_salary: intOrNull(f.base_salary),
     commission_rate: Number((f.commission_rate || '0').replace(',', '.')), pay_method: (orNull(f.pay_method) as PayMethod | null), signed_on: orNull(f.signed_on),
   }
+}
+
+/** « Nouvel employé » : la fiche, le contrat et le compte ERP (un livreur n'a jamais de compte) */
+export function toCreatePayload(f: HrFormValues): HrCreateInput {
+  const account = f.create_account === '1' && f.job !== 'delivery'
+  return { ...toPayload(f), create_account: account, email: account ? orNull(f.email)?.toLowerCase() ?? null : null, role: account ? orNull(f.role) : null }
 }
 
 /** Ce qui manque avant l'envoi (le serveur vérifie aussi, et applique les règles du Code du travail) */
@@ -77,6 +118,10 @@ export function missingFields(f: HrFormValues): Partial<Record<keyof HrFormValue
   if (f.position.trim().length < 2) errors.position = 'Indiquez le poste.'
   if (!f.starts_on) errors.starts_on = 'Indiquez la date de début.'
   if (isFixedTerm(f.type as ContractType) && !f.ends_on) errors.ends_on = 'Indiquez la date de fin.'
+  if (f.create_account === '1' && f.job !== 'delivery') {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) errors.email = 'Indiquez son e-mail : il sert à se connecter à l’ERP.'
+    if (!f.role) errors.role = 'Choisissez son accès à l’ERP.'
+  }
   return errors
 }
 

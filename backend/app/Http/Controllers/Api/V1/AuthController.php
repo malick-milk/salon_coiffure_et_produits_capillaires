@@ -16,7 +16,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -101,6 +103,23 @@ class AuthController extends Controller
         // Statut 200 forcé : juste après une inscription, Laravel répondrait « 201 Created »
         // (le modèle vient d'être créé dans le même cycle), ce qui n'a pas de sens pour une lecture
         return (new UserResource($request->user()))->response()->setStatusCode(200);
+    }
+
+    /**
+     * « Choisissez votre mot de passe » : obligatoire après un mot de passe provisoire (nouvel employé),
+     * possible à tout moment sinon. Le mot de passe actuel (le provisoire) est redemandé.
+     */
+    public function updatePassword(Request $request): UserResource
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'string', 'current_password:web'],
+            'password' => ['required', 'string', 'max:72', 'confirmed', 'different:current_password', Password::min(10)->letters()->numbers()],
+        ]);
+        $user = $request->user();
+        $user->forceFill(['password' => Hash::make($data['password']), 'must_change_password' => false])->save();
+        SecurityLog::event('password.changed', $request, ['email' => SecurityLog::maskEmail((string) $user->email)], 'info');
+
+        return new UserResource($user);
     }
 
     /** Le téléphone tel qu'il est enregistré : « 771234567 » ou « +221771234567 » selon ce qu'a tapé la cliente à l'inscription */

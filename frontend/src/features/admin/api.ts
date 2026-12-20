@@ -6,7 +6,7 @@ import type {
   AdminBooking, BrandOption, CategoryOption, AdminDeliveryZone, AdminPromotion, DeliveryOverview, NewBundle, NewProduct, NewPurchaseReceipt, ProductChanges, ProductHistoryEntry, PromotionInput, PromotionResults, PurchaseReceipt, AdminOrderDetail, AdminOrderRow, AdminProduct, AuditEntry, CostCategory, Dashboard,
   AdminPickupPoint, AdminSurvey, PageMeta, PickupPointDetail, PickupPointsIndex, StatementPreview, PaymentMethod, ProductionBatch, RoleWithPermissions, StaffRole, StaffUser, StockMovementRow, SurveyFilter, SurveyStats,
 } from '@/types/admin'
-import type { CustomersPage, QuizRow, HrIndex, HrInput, HrOptions, HrSheet } from '@/types/admin'
+import type { CustomersPage, QuizRow, HrCreateInput, HrIndex, HrInput, HrOptions, HrSheet, StylistAdminRow, AbsenceInput } from '@/types/admin'
 import type { Analytics, ExportDataset } from '@/types/analytics'
 
 type Page<T> = { data: T[]; meta: PageMeta }
@@ -243,7 +243,9 @@ const hrKeys = [['admin', 'hr'], ['admin', 'hr-employee'], ['admin', 'audit']]
 export const useHrEmployees = () => useQuery({ queryKey: ['admin', 'hr'], queryFn: async () => (await http.get<HrIndex>(`${A}/hr/employees`)).data })
 export const useHrEmployee = (id: number | null) =>
   useQuery({ queryKey: ['admin', 'hr-employee', id], enabled: id !== null, queryFn: async () => (await http.get<{ data: HrSheet; options: HrOptions }>(`${A}/hr/employees/${id}`)).data })
-export const useCreateEmployee = () => useAdminMutation(async (v: HrInput) => (await http.post<{ data: HrSheet }>(`${A}/hr/employees`, v)).data.data, hrKeys)
+// temporary_password : le mot de passe provisoire du compte ERP, renvoyé UNE seule fois (null sans compte)
+export const useCreateEmployee = () =>
+  useAdminMutation(async (v: HrCreateInput) => (await http.post<{ data: HrSheet; temporary_password: string | null }>(`${A}/hr/employees`, v)).data, [...hrKeys, ['admin', 'stylists'], ['admin', 'users']])
 export const useUpdateEmployee = (id: number) => useAdminMutation(async (v: Partial<HrInput>) => (await http.patch<{ data: HrSheet }>(`${A}/hr/employees/${id}`, v)).data.data, hrKeys)
 export const useRenewContract = () => useAdminMutation((v: { contractId: number; ends_on: string }) => http.post(`${A}/hr/contracts/${v.contractId}/renew`, { ends_on: v.ends_on }), hrKeys)
 export const useConvertContract = () => useAdminMutation((v: { contractId: number; starts_on: string }) => http.post(`${A}/hr/contracts/${v.contractId}/convert`, { starts_on: v.starts_on }), hrKeys)
@@ -265,3 +267,13 @@ export const hrDocumentUrl = (documentId: number) => `${A}/hr/documents/${docume
 
 /** « Le questionnaire aujourd'hui » : chaque réponse, sa gamme, et si les clientes la voient */
 export const useQuizOverview = () => useQuery({ queryKey: ['admin', 'quiz'], queryFn: () => get<QuizRow[]>(`${A}/quiz`) })
+
+// Coiffeuses : visibles ou masquées, absences, rendez-vous à confier (maquette validée le 20 décembre 2026)
+const stylistKeys = [['admin', 'stylists'], ['admin', 'bookings'], ['admin', 'dashboard']]
+export const useAdminStylists = () => useQuery({ queryKey: ['admin', 'stylists'], queryFn: async () => (await http.get<{ data: StylistAdminRow[] }>(`${A}/stylists`)).data.data })
+export const useToggleStylist = () => useAdminMutation((v: { id: number; is_active: boolean }) => http.patch(`${A}/stylists/${v.id}`, { is_active: v.is_active }), stylistKeys)
+export const useAddAbsence = () => useAdminMutation((v: AbsenceInput & { stylistId: number }) => http.post(`${A}/stylists/${v.stylistId}/absences`, v), stylistKeys)
+export const useRemoveAbsence = () => useAdminMutation((id: number) => http.delete(`${A}/stylist-absences/${id}`), stylistKeys)
+export const useReassignBooking = () => useAdminMutation((v: { reference: string; stylist_id: number }) => http.post(`${A}/bookings/${v.reference}/reassign`, { stylist_id: v.stylist_id }), stylistKeys)
+export const useCancelBookingForAbsence = () =>
+  useAdminMutation((v: { reference: string; reason: string }) => http.patch(`${A}/bookings/${v.reference}/status`, { status: 'cancelled', reason: v.reason }), stylistKeys)

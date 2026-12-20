@@ -2,6 +2,7 @@
 
 use App\Exceptions\InsufficientStockException;
 use App\Exceptions\SlotUnavailableException;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\SecurityHeaders;
 use App\Services\Monitoring\ErrorReporter;
 use App\Support\SecurityLog;
@@ -40,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'permission' => PermissionMiddleware::class,
             'role' => RoleMiddleware::class,
+            'password.changed' => EnsurePasswordChanged::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

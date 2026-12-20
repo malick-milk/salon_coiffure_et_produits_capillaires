@@ -5,8 +5,9 @@
  *    les congés et l'historique. Les règles du Code du travail sont appliquées par le serveur.
  */
 import axios from 'axios'
-import { Download, FileText, Plus, Trash2 } from 'lucide-react'
+import { Check, Copy, Download, FileText, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { ROLE_LABELS } from '@/features/auth/permissions'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { Seo } from '@/components/common/Seo'
 import { QueryError } from '@/components/common/States'
@@ -24,8 +25,8 @@ import {
 } from '../api'
 import { AdminField, AdminInput, AdminSelect, Card, Feedback, PageHeader, Table } from '../components/ui'
 import {
-  CONTRACT_TYPES, EMPTY_FORM, END_LABEL, END_REASONS, formFromSheet, historyLine, isFixedTerm, longDate, missingFields, nextDay, PAY_LABEL, shortDate,
-  STATE, toPayload, TYPE_LABEL, type HrFormValues,
+  ACCOUNT_ROLES, applyJob, CONTRACT_TYPES, EMPTY_FORM, END_LABEL, END_REASONS, formFromSheet, historyLine, isFixedTerm, JOBS, longDate, missingFields, nextDay,
+  PAY_LABEL, shortDate, STATE, toCreatePayload, toPayload, TYPE_LABEL, type HrFormValues,
 } from '../hrForm'
 import { firstError } from './OrdersPages'
 
@@ -62,7 +63,7 @@ export function HrListPage() {
       <PageHeader
         title="Contrats et RH"
         subtitle="Les contrats de travail de l’équipe. Visible par la propriétaire seulement : salaires et pièces d’identité sont confidentiels."
-        actions={<Button asChild variant="dark"><Link to="/admin/contrats/nouveau"><Plus aria-hidden="true" /> Nouveau contrat</Link></Button>}
+        actions={<Button asChild variant="dark"><Link to="/admin/contrats/nouveau"><Plus aria-hidden="true" /> Nouvel employé</Link></Button>}
       />
       {hr.isError ? <QueryError message={apiErrorMessage(hr.error)} onRetry={() => hr.refetch()} />
         : hr.isPending ? <Skeleton className="h-64 bg-[#e4e4e7]" /> : (
@@ -83,7 +84,7 @@ export function HrListPage() {
               actions={<span className="text-sm text-[#52525b]">Salaires fixes du mois : <strong className="text-ink">{formatPrice(hr.data.payroll.base_total)}</strong>
                 {hr.data.payroll.commissions > 0 && <> + commissions {formatPrice(hr.data.payroll.commissions)}</>}</span>}
             >
-              {rows.length === 0 ? <p className="text-sm text-[#52525b]">Aucun contrat pour l’instant. Commencez par « Nouveau contrat ».</p> : <TeamTable rows={rows} />}
+              {rows.length === 0 ? <p className="text-sm text-[#52525b]">Aucun contrat pour l’instant. Commencez par « Nouvel employé ».</p> : <TeamTable rows={rows} />}
               {ended.length > 0 && (
                 <button type="button" aria-expanded={showEnded} onClick={() => setShowEnded((v) => !v)} className="self-start text-sm font-semibold text-gold-text underline">
                   {showEnded ? 'Masquer' : 'Voir aussi'} les contrats terminés ({ended.length})
@@ -135,7 +136,12 @@ export function HrSheetPage() {
 
 function HrForm({ sheet, options }: { sheet: HrSheet | null; options: HrOptions | null }) {
   const navigate = useNavigate()
-  const saved = (useLocation().state as { saved?: string } | null)?.saved
+  const location = useLocation()
+  const arrival = location.state as { saved?: string; temporaryPassword?: string | null; email?: string } | null
+  const saved = arrival?.saved
+  // Le mot de passe provisoire n'est montré qu'à l'arrivée : on l'efface de l'historique du navigateur aussitôt
+  const [temporary] = useState(() => (arrival?.temporaryPassword ? { password: arrival.temporaryPassword, email: arrival.email ?? '' } : null))
+  useEffect(() => { if (arrival?.temporaryPassword) navigate(location.pathname, { replace: true, state: { saved } }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [form, setForm] = useState<HrFormValues>(() => (sheet ? formFromSheet(sheet) : { ...EMPTY_FORM, starts_on: todayIso() }))
   const [errors, setErrors] = useState<Partial<Record<keyof HrFormValues, string>>>({})
   const [done, setDone] = useState<string | null>(saved ?? null)
@@ -169,9 +175,13 @@ function HrForm({ sheet, options }: { sheet: HrSheet | null; options: HrOptions 
       return
     }
     try {
-      const result = await mutation.mutateAsync(toPayload(form))
-      if (!sheet) navigate(`/admin/contrats/${result.id}`, { state: { saved: 'Contrat enregistré.' } })
-      else setDone('Modifications enregistrées.')
+      if (!sheet) {
+        const result = await create.mutateAsync(toCreatePayload(form))
+        navigate(`/admin/contrats/${result.data.id}`, { state: { saved: 'Employé enregistré.', temporaryPassword: result.temporary_password, email: form.email.trim().toLowerCase() } })
+      } else {
+        await update.mutateAsync(toPayload(form))
+        setDone('Modifications enregistrées.')
+      }
     } catch (err) {
       const server = serverErrors(err)
       setErrors(server)
@@ -181,24 +191,27 @@ function HrForm({ sheet, options }: { sheet: HrSheet | null; options: HrOptions 
   }
 
   const type = form.type as HrContract['type']
-  const title = sheet ? `${sheet.employee.name} · ${contract?.position ?? ''}` : 'Nouveau contrat'
+  const title = sheet ? `${sheet.employee.name} · ${contract?.position ?? ''}` : 'Nouvel employé'
+  const account = !sheet && form.create_account === '1' && form.job !== 'delivery'
+  const n = (i: number) => (sheet ? i : i + 1) // la fiche d'un nouvel employé a une section de plus : « Le métier »
 
   return (
     <>
-      <Seo title={`ERP — ${sheet ? sheet.employee.name : 'Nouveau contrat'}`} />
-      <nav aria-label="Fil d’Ariane" className="text-[13px] text-[#52525b]"><Link to="/admin/contrats" className="underline">Contrats et RH</Link> / {sheet?.employee.name ?? 'Nouveau contrat'}</nav>
-      <PageHeader title={title} actions={<>
+      <Seo title={`ERP — ${sheet ? sheet.employee.name : 'Nouvel employé'}`} />
+      <nav aria-label="Fil d’Ariane" className="text-[13px] text-[#52525b]"><Link to="/admin/contrats" className="underline">Contrats et RH</Link> / {sheet?.employee.name ?? 'Nouvel employé'}</nav>
+      <PageHeader title={title} subtitle={sheet ? undefined : 'La personne, son métier, son contrat et son accès à l’ERP, en une seule fois.'} actions={<>
         {contract && <DownloadButton url={hrContractPdfUrl(contract.id)} fileName={`contrat-${sheet?.employee.name ?? ''}.pdf`} onError={setDownloadError}>Télécharger le contrat (PDF)</DownloadButton>}
         {!ended && <Button type="submit" form={`${p}-form`} variant="dark" disabled={mutation.isPending}>{mutation.isPending ? 'Enregistrement…' : 'Enregistrer'}</Button>}
       </>} />
       {done && <Feedback kind="success">{done}</Feedback>}
+      {temporary && <TemporaryPassword password={temporary.password} email={temporary.email} />}
       {downloadError && <Feedback kind="error">{downloadError}</Feedback>}
       {mutation.isError && Object.keys(errors).length === 0 && <Feedback kind="error">{firstError(mutation.error)}</Feedback>}
       {ended && contract && <Feedback kind="success">Contrat terminé le {longDate(contract.ended_on)} ({contract.end_reason ? END_LABEL[contract.end_reason] : '—'}). La fiche reste consultable.</Feedback>}
 
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_380px]">
         <form id={`${p}-form`} onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-5">
-          <Card title="1. L’employée">
+          <Card title="1. La personne">
             <div className="grid gap-3 md:grid-cols-3">
               {field('first_name', 'Prénom *', { autoComplete: 'off' })}
               {field('last_name', 'Nom *', { autoComplete: 'off' })}
@@ -228,7 +241,25 @@ function HrForm({ sheet, options }: { sheet: HrSheet | null; options: HrOptions 
             <p className="text-xs text-[#52525b]">Les numéros CNI, IPRES et CSS sont chiffrés dans la base et n’apparaissent jamais dans le journal d’audit.</p>
           </Card>
 
-          <Card title="2. Le contrat">
+          {!sheet && (
+            <Card title="2. Le métier">
+              <fieldset>
+                <legend className="sr-only">Métier</legend>
+                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
+                  {JOBS.map((j) => (
+                    <label key={j.value} className={cn('flex cursor-pointer flex-col gap-0.5 rounded-xl border p-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold',
+                      form.job === j.value ? 'border-2 border-ink bg-[#fafafa] font-bold' : 'border-[#d4d4d8]')}>
+                      <input type="radio" name={`${p}-job`} value={j.value} checked={form.job === j.value} onChange={() => setForm((f) => applyJob(f, j.value))} className="sr-only" />
+                      {j.label}<span className="text-xs font-normal text-[#52525b]">{j.hint}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <p className="text-[13px] text-[#52525b]">Le métier remplit le poste du contrat et propose le bon accès à l’ERP. « Autre métier » : tapez le poste (ex. « Community manager ») et choisissez l’accès à la main.</p>
+            </Card>
+          )}
+
+          <Card title={`${n(2)}. Le contrat`}>
             <fieldset disabled={ended || (contract?.renewal_count ?? 0) > 0}>
               <legend className="sr-only">Type de contrat</legend>
               <div className="grid grid-cols-2 gap-2.5 md:grid-cols-5">
@@ -257,7 +288,7 @@ function HrForm({ sheet, options }: { sheet: HrSheet | null; options: HrOptions 
             </p>
           </Card>
 
-          <Card title="3. La rémunération">
+          <Card title={`${n(3)}. La rémunération`}>
             <div className="grid gap-3 md:grid-cols-3">
               {field('base_salary', type === 'apprentissage' ? 'Indemnité mensuelle (F CFA)' : type === 'prestataire' ? 'Montant mensuel (F CFA, facultatif)' : 'Salaire fixe mensuel brut (F CFA)', { inputMode: 'numeric' })}
               {field('commission_rate', 'Commission sur ses prestations (%)', { inputMode: 'decimal' })}
@@ -270,6 +301,34 @@ function HrForm({ sheet, options }: { sheet: HrSheet | null; options: HrOptions 
             {contract && contract.commission_rate > 0 && <Commission contract={contract} base={contract.base_salary} />}
             {type !== 'prestataire' && <p className="text-[13px] text-[#52525b]">Le salaire ne peut pas être inférieur au SMIG (environ 64 223 F CFA par mois pour 173,33 heures, décret de 2023 ; à vérifier).</p>}
           </Card>
+
+          {!sheet && (
+            <Card title="5. L’accès à l’ERP">
+              {form.job === 'delivery' ? <p className="text-sm text-[#52525b]">Livreur prestataire : pas de compte dans l’ERP.</p> : (
+                <>
+                  <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+                    <input type="checkbox" checked={form.create_account === '1'} onChange={(e) => setForm((f) => ({ ...f, create_account: e.target.checked ? '1' : '' }))} className="size-5 accent-[#18181b]" />
+                    <span>Créer son compte ERP</span>
+                  </label>
+                  {account && (
+                    <div className="grid gap-3 md:grid-cols-2">
+                      {field('email', 'E-mail (pour se connecter) *', { type: 'email', autoComplete: 'off', placeholder: 'prenom@dabohair.com' })}
+                      <AdminField label={form.job && form.job !== 'other' ? 'Accès (proposé par le métier)' : 'Accès *'} htmlFor={`${p}-role`} error={errors.role}>
+                        <AdminSelect id={`${p}-role`} value={form.role} onChange={set('role')} aria-invalid={Boolean(errors.role)}>
+                          <option value="">Choisir…</option>
+                          {ACCOUNT_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r] ?? r}</option>)}
+                        </AdminSelect>
+                      </AdminField>
+                    </div>
+                  )}
+                  <p className="text-[13px] text-[#52525b]">
+                    {account ? 'Un mot de passe provisoire est créé et affiché une seule fois après l’enregistrement ; il le change à sa première connexion. ' : ''}
+                    {(form.job === 'hairdresser' || form.job === 'apprentice') ? 'Coiffeuse : sa fiche est aussi créée dans « Coiffeuses », masquée tant que vous ne l’activez pas.' : ''}
+                  </p>
+                </>
+              )}
+            </Card>
+          )}
         </form>
 
         <aside className="flex min-w-0 flex-col gap-5">
@@ -289,6 +348,7 @@ function HrForm({ sheet, options }: { sheet: HrSheet | null; options: HrOptions 
               <Link to="/admin/audit" className="text-sm font-semibold text-gold-text underline">Tout est dans le Journal d’audit</Link>
             </Card>
           )}
+          {!sheet && <AccessPreview role={account ? form.role : null} job={form.job} />}
           {!sheet && (
             <Card title="Avant de faire signer">
               <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-[#52525b]">
@@ -301,6 +361,55 @@ function HrForm({ sheet, options }: { sheet: HrSheet | null; options: HrOptions 
         </aside>
       </div>
     </>
+  )
+}
+
+/** Ce que verra la personne avec l'accès choisi (maquette : « Ce que verra un analyste de données ») */
+const ACCESS: Record<string, { sees: string[]; not: string[] }> = {
+  analyst: {
+    sees: ['Tableau de bord', 'Analyses : chiffre d’affaires, ventes, panier moyen, retour au resserrage', 'Exports CSV des analyses (sans nom ni téléphone de cliente)', 'Produits et stock, en lecture', 'Commandes et rendez-vous, en lecture, avec « Cliente n°… » à la place du nom'],
+    not: ['Salaires, contrats, pièces d’identité (Contrats et RH)', 'Créer des comptes, changer les rôles', 'Modifier un prix, un stock, une commande', 'Noms, téléphones et e-mails des clientes'],
+  },
+  stylist: { sees: ['Le planning des rendez-vous, avec le nom des clientes'], not: ['Les montants, les commandes, les contrats'] },
+  cashier: { sees: ['Tableau de bord du jour', 'Commandes et encaissements', 'Fiches clientes sans les montants dépensés'], not: ['Analyses, contrats, comptes'] },
+  stock_keeper: { sees: ['Produits et stock', 'Fabrication et réceptions d’achat'], not: ['Commandes, clientes, contrats'] },
+  manager: { sees: ['Tout le quotidien : commandes, planning, clientes, produits, coiffeuses'], not: ['Analyses, contrats et RH, comptes et rôles'] },
+}
+function AccessPreview({ role, job }: { role: string | null; job: string }) {
+  const access = role ? ACCESS[role] : null
+  if (!access) {
+    return <Card title="L’accès à l’ERP"><p className="text-sm text-[#52525b]">{job === 'delivery' ? 'Livreur prestataire : aucun compte.' : 'Sans compte, cette personne n’a pas accès à l’ERP.'}</p></Card>
+  }
+  return (
+    <Card title={`Ce que verra : ${ROLE_LABELS[role ?? ''] ?? role}`}>
+      <ul className="flex flex-col gap-1.5 text-sm">{access.sees.map((t) => <li key={t} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-[#166534]" aria-hidden="true" />{t}</li>)}</ul>
+      <p className="text-sm font-semibold">Ne verra pas</p>
+      <ul className="flex flex-col gap-1.5 text-sm text-[#52525b]">{access.not.map((t) => <li key={t} className="flex gap-2"><X className="mt-0.5 size-4 shrink-0 text-[#991b1b]" aria-hidden="true" />{t}</li>)}</ul>
+    </Card>
+  )
+}
+
+/** Montré UNE fois après la création du compte : la gérante le transmet de vive voix ou sur papier, jamais par e-mail */
+function TemporaryPassword({ password, email }: { password: string; email: string }) {
+  const [copied, setCopied] = useState(false)
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(password)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }
+  return (
+    <div role="status" className="flex flex-col gap-2 rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-4 text-[#78350f]">
+      <strong>Compte ERP créé{email ? ` pour ${email}` : ''}</strong>
+      <span className="text-sm">Mot de passe provisoire, à lui donner en main propre (il ne sera plus affiché) :</span>
+      <span className="flex flex-wrap items-center gap-3">
+        <code className="rounded-lg bg-white px-3 py-1.5 font-mono text-lg tracking-wider text-ink">{password}</code>
+        <Button type="button" variant="subtle" onClick={copy}><Copy aria-hidden="true" /> {copied ? 'Copié' : 'Copier'}</Button>
+      </span>
+      <span className="text-sm">À sa première connexion, l’ERP lui demande de choisir son propre mot de passe.</span>
+    </div>
   )
 }
 

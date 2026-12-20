@@ -2,13 +2,14 @@
  * Mise en page de l'ERP : menu latéral (filtré selon les permissions) + zone de travail claire.
  * Le menu caché n'est qu'un CONFORT : chaque route de l'API revérifie la permission.
  */
-import { BadgePercent, FileSignature, BarChart3, Bike, CalendarDays, ClipboardList, Factory, LayoutDashboard, LogOut, MapPin, MessageSquareHeart, Package, ScrollText, Store, Truck, type LucideIcon, Users, UsersRound } from 'lucide-react'
+import { BadgePercent, FileSignature, Scissors, BarChart3, Bike, CalendarDays, ClipboardList, Factory, LayoutDashboard, LogOut, MapPin, MessageSquareHeart, Package, ScrollText, Store, Truck, type LucideIcon, Users, UsersRound } from 'lucide-react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { Logo } from '@/components/common/Logo'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useLogout, useMe } from '@/features/auth/hooks'
 import { can, isStaff, ROLE_LABELS } from '@/features/auth/permissions'
 import { cn } from '@/lib/utils'
+import { ChangePasswordScreen } from './ChangePasswordScreen'
 
 type MenuItem = { to: string; label: string; Icon: LucideIcon; permission: string; end?: boolean }
 
@@ -16,7 +17,7 @@ export const ADMIN_MENU: { group: string; items: MenuItem[] }[] = [
   {
     group: 'Pilotage',
     items: [
-      { to: '/admin', label: 'Tableau de bord', Icon: LayoutDashboard, permission: 'orders.view', end: true },
+      { to: '/admin', label: 'Tableau de bord', Icon: LayoutDashboard, permission: 'orders.view', end: true }, // analyste : orders.view, sans identité des clientes
       { to: '/admin/analyses', label: 'Analyses', Icon: BarChart3, permission: 'analytics.view' },
     ],
   },
@@ -44,6 +45,7 @@ export const ADMIN_MENU: { group: string; items: MenuItem[] }[] = [
     group: 'Administration',
     items: [
       { to: '/admin/equipe', label: 'Équipe et rôles', Icon: Users, permission: 'users.manage' },
+      { to: '/admin/coiffeuses', label: 'Coiffeuses', Icon: Scissors, permission: 'stylists.manage' },
       { to: '/admin/contrats', label: 'Contrats et RH', Icon: FileSignature, permission: 'hr.manage' },
       { to: '/admin/audit', label: 'Journal d’audit', Icon: ScrollText, permission: 'audit.view' },
     ],
@@ -59,6 +61,7 @@ export function AdminLayout() {
   if (isPending) return <div className="min-h-screen bg-[#f4f4f5] p-8"><Skeleton className="h-64 bg-[#e4e4e7]" /></div>
   if (!user) return <Navigate to={`/connexion?redirect=${encodeURIComponent(location.pathname)}`} replace />
   if (!isStaff(user)) return <Forbidden />
+  if (user.must_change_credentials) return <ChangePasswordScreen user={user} onLogout={() => logout.mutate()} />
 
   const menu = ADMIN_MENU.map((g) => ({ ...g, items: g.items.filter((i) => can(user, i.permission)) })).filter((g) => g.items.length)
   // Un coiffeur n'a pas accès au tableau de bord : il arrive directement sur le planning

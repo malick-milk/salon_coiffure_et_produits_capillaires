@@ -182,6 +182,7 @@ export interface User {
   last_name: string | null // facultatifs depuis l'inscription rapide
   email: string | null
   phone: string | null
+  must_change_credentials?: boolean // mot de passe provisoire (nouvel employé) : à changer avant d'entrer dans l'ERP
   roles: string[] // 'customer', 'manager'…
   permissions: string[] // sert à AFFICHER les menus de l'ERP ; chaque route de l'API revérifie (sécurité)
 }

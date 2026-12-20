@@ -6,6 +6,7 @@ use App\Actions\Admin\ChangeBookingStatusAction;
 use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Support\CustomerIdentity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -27,7 +28,7 @@ class BookingAdminController extends Controller
             ->when($f['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->orderBy('starts_at')->get();
 
-        return response()->json(['data' => $bookings->map(fn (Booking $b) => $this->row($b))]);
+        return response()->json(['data' => $bookings->map(fn (Booking $b) => $this->row($b, $request))]);
     }
 
     public function updateStatus(Request $request, string $reference, ChangeBookingStatusAction $change): JsonResponse
@@ -36,17 +37,19 @@ class BookingAdminController extends Controller
         $booking = Booking::query()->where('reference', $reference)->with(['customer', 'stylist'])->firstOrFail();
         $change->execute($booking, BookingStatus::from($data['status']), $data['reason'] ?? null);
 
-        return response()->json(['data' => $this->row($booking->fresh(['customer', 'stylist']))]);
+        return response()->json(['data' => $this->row($booking->fresh(['customer', 'stylist']), $request)]);
     }
 
-    private function row(Booking $b): array
+    private function row(Booking $b, Request $request): array
     {
+        $identity = CustomerIdentity::visible($request->user()); // l'analyste voit « Cliente n°42 », sans téléphone ni note
+
         return [
             'reference' => $b->reference, 'status' => $b->status->value, 'service_name' => $b->service_name,
             'stylist_id' => $b->stylist_id, 'stylist_name' => $b->stylist->display_name,
-            'customer_name' => $b->customer->fullName(), 'customer_phone' => $b->customer->phone,
+            'customer_name' => $identity ? $b->customer->fullName() : CustomerIdentity::anonymous($b->customer_id), 'customer_phone' => $identity ? $b->customer->phone : null,
             'starts_at' => $b->starts_at->format('Y-m-d\TH:i:s'), 'duration_minutes' => $b->duration_minutes,
-            'price' => $b->price, 'customer_notes' => $b->customer_notes,
+            'price' => $b->price, 'customer_notes' => $identity ? $b->customer_notes : null,
             'allowed_transitions' => array_map(fn (BookingStatus $s) => $s->value, $b->status->transitions()),
         ];
     }

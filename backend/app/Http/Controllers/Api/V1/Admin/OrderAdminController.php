@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\OrderDetailResource;
 use App\Models\Invoice;
 use App\Models\Order;
+use App\Support\CustomerIdentity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -24,18 +25,20 @@ class OrderAdminController extends Controller
             'search' => ['nullable', 'string', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
+        $identity = CustomerIdentity::visible($request->user());
         $page = Order::query()->with('customer')->withSum('items as items_count', 'quantity')
             ->when($f['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($f['payment_status'] ?? null, fn ($q, $s) => $q->where('payment_status', $s))
-            ->when($f['search'] ?? null, function ($q, $s) {
+            ->when($f['search'] ?? null, function ($q, $s) use ($identity) {
                 $term = '%'.addcslashes($s, '%_\\').'%';
-                $q->where(fn ($w) => $w->where('reference', 'like', $term)->orWhereHas('customer', fn ($c) => $c->where('first_name', 'like', $term)->orWhere('last_name', 'like', $term)->orWhere('phone', 'like', $term)));
+                // Sans accès à l'identité (analyste) : recherche par référence seulement, pas par nom ni téléphone
+                $q->where(fn ($w) => $w->where('reference', 'like', $term)->when($identity, fn ($w) => $w->orWhereHas('customer', fn ($c) => $c->where('first_name', 'like', $term)->orWhere('last_name', 'like', $term)->orWhere('phone', 'like', $term))));
             })
             ->latest('placed_at')->paginate(20);
 
         return response()->json([
             'data' => $page->getCollection()->map(fn (Order $o) => [
-                'reference' => $o->reference, 'customer_name' => $o->customer->fullName(), 'customer_phone' => $o->customer->phone,
+                'reference' => $o->reference, 'customer_name' => $identity ? $o->customer->fullName() : CustomerIdentity::anonymous($o->customer_id), 'customer_phone' => $identity ? $o->customer->phone : null,
                 'customer_type' => $o->customer->customer_type->value, 'channel' => $o->channel->value, 'fulfillment_method' => $o->fulfillment_method->value,
                 'status' => $o->status->value, 'payment_status' => $o->payment_status->value, 'items_count' => (int) $o->items_count,
                 'total' => $o->total, 'placed_at' => $o->placed_at->format('Y-m-d\TH:i:s'),
@@ -44,9 +47,11 @@ class OrderAdminController extends Controller
         ]);
     }
 
-    public function show(string $reference): JsonResponse
+    public function show(Request $request, string $reference): JsonResponse
     {
-        return response()->json(['data' => $this->detail(Order::query()->where('reference', $reference)->firstOrFail())]);
+        $detail = $this->detail(Order::query()->where('reference', $reference)->firstOrFail());
+
+        return response()->json(['data' => CustomerIdentity::visible($request->user()) ? $detail : self::anonymize($detail)]);
     }
 
     public function updateStatus(Request $request, string $reference, ChangeOrderStatusAction $change): JsonResponse
@@ -67,6 +72,23 @@ class OrderAdminController extends Controller
         return response()->json(['data' => $this->detail($order->fresh())]);
     }
 
+    /**
+     * Détail lu par l'analyste : ni nom, ni téléphone, ni e-mail, ni adresse, ni note de la cliente
+     *
+     * @param  array<string, mixed>  $detail
+     * @return array<string, mixed>
+     */
+    private static function anonymize(array $detail): array
+    {
+        $detail['customer'] = ['name' => CustomerIdentity::anonymous((int) ($detail['customer_id'] ?? 0)), 'phone' => null, 'email' => null, 'type' => $detail['customer']['type']];
+        $detail['shipping_address'] = $detail['shipping_address'] ? ['city' => $detail['shipping_address']['city'], 'district' => null, 'address_line' => null, 'landmark' => null] : null;
+        $detail['customer_notes'] = null;
+        $detail['pickup_code'] = null;
+        unset($detail['customer_id']);
+
+        return $detail;
+    }
+
     /** Détail ERP : le détail client + qui est le client, paiements, facture, transitions possibles */
     private function detail(Order $order): array
     {
@@ -75,6 +97,7 @@ class OrderAdminController extends Controller
 
         return [
             ...(new OrderDetailResource($order))->resolve(),
+            'customer_id' => $order->customer_id,
             'customer' => ['name' => $order->customer->fullName(), 'phone' => $order->customer->phone, 'email' => $order->customer->email, 'type' => $order->customer->customer_type->value],
             'channel' => $order->channel->value,
             'customer_notes' => $order->customer_notes,

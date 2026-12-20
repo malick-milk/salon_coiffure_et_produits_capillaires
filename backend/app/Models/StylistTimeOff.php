@@ -18,7 +18,7 @@ class StylistTimeOff extends Model
 {
     protected $table = 'stylist_time_off';
 
-    protected $fillable = ['stylist_id', 'starts_at', 'ends_at', 'reason'];
+    protected $fillable = ['stylist_id', 'starts_at', 'ends_at', 'reason', 'created_by'];
 
     protected function casts(): array
     {

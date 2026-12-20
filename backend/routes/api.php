@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\Admin\PickupPointAdminController;
 use App\Http\Controllers\Api\V1\Admin\ProductAdminController;
 use App\Http\Controllers\Api\V1\Admin\PromotionAdminController;
 use App\Http\Controllers\Api\V1\Admin\PurchaseReceiptAdminController;
+use App\Http\Controllers\Api\V1\Admin\StylistAdminController;
 use App\Http\Controllers\Api\V1\Admin\SurveyAdminController;
 use App\Http\Controllers\Api\V1\Admin\TeamAdminController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -76,6 +77,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     // Routes protégées : 401 si l'utilisateur n'est pas connecté
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
+        Route::put('auth/password', [AuthController::class, 'updatePassword'])->middleware('throttle:10,1');
         Route::post('auth/logout', [AuthController::class, 'logout']);
 
         Route::get('me/orders', [AccountController::class, 'orders']);
@@ -95,8 +97,8 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
         | ERP : chaque route exige une PERMISSION précise (jamais un nom de rôle, ADR-004).
         | Un client connecté reçoit 403 ; un caissier n'accède pas à la gestion des utilisateurs, etc.
         */
-        Route::prefix('admin')->group(function () {
-            Route::get('dashboard', DashboardController::class)->middleware('permission:orders.view');
+        Route::prefix('admin')->middleware('password.changed')->group(function () {
+            Route::get('dashboard', DashboardController::class)->middleware('permission:orders.view|analytics.view');
 
             Route::middleware('permission:orders.view')->group(function () {
                 Route::get('orders', [OrderAdminController::class, 'index']);
@@ -156,6 +158,15 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
                 Route::get('roles', [TeamAdminController::class, 'roles']);
             });
             Route::get('audit', [TeamAdminController::class, 'audit'])->middleware('permission:audit.view');
+
+            // Coiffeuses : visibles ou masquées, absences (20 décembre 2026) : gérante et manager
+            Route::middleware('permission:stylists.manage')->group(function () {
+                Route::get('stylists', [StylistAdminController::class, 'index']);
+                Route::patch('stylists/{stylist}', [StylistAdminController::class, 'update']);
+                Route::post('stylists/{stylist}/absences', [StylistAdminController::class, 'storeAbsence']);
+                Route::delete('stylist-absences/{absence}', [StylistAdminController::class, 'destroyAbsence']);
+                Route::post('bookings/{reference}/reassign', [StylistAdminController::class, 'reassign']);
+            });
 
             // Contrats et RH (26 novembre 2026) : la propriétaire seulement (salaires, pièces d'identité)
             Route::middleware('permission:hr.manage')->prefix('hr')->group(function () {
