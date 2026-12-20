@@ -95,7 +95,8 @@ class StylistAdminController extends Controller
             : collect(Carbon::parse($data['from'])->daysUntil(Carbon::parse($data['to'])->addDay(), 1))
                 ->filter(fn ($d) => $d->lt(Carbon::parse($data['to'])->addDay()))
                 ->map(fn ($d) => [Carbon::parse($d->toDateString().' '.$data['start_time']), Carbon::parse($d->toDateString().' '.$data['end_time'])])->values()->all();
-        if (end($periods)[1]->lte(now())) { // l'heure compte : « aujourd'hui de 0 h à 1 h » déclaré à 23 h 40 est déjà fini
+        $lastEnd = $periods[count($periods) - 1][1];
+        if ($lastEnd->lte(now())) { // l'heure compte : « aujourd'hui de 0 h à 1 h » déclaré à 23 h 40 est déjà fini
             throw ValidationException::withMessages(['to' => 'Cette absence est déjà terminée.']);
         }
 
