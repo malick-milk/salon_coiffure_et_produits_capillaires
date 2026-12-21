@@ -54,6 +54,11 @@ async function login(page, email, pw) {
   await p.getByRole('heading', { level: 1, name: 'Commandes' }).waitFor()
   await p.getByLabel('Statut').selectOption({ index: 1 })
   await p.waitForURL((u) => u.search.includes('status='))
+  // L'adresse change avant que React ait fini d'afficher la nouvelle entrée d'historique. Toucher « Menu » à
+  // cet instant ouvrirait le panneau, que l'arrivée de cette entrée refermerait aussitôt (fermeture sur
+  // location.key) : un geste à quelques millisecondes, impossible pour une personne. On laisse la page se poser.
+  await p.waitForLoadState('networkidle')
+  await p.waitForTimeout(300)
   await btn.tap(); await panel.waitFor()
   await p.goBack()
   await p.waitForURL((u) => !u.search.includes('status='))
