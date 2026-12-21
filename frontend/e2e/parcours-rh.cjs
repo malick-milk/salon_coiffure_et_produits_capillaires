@@ -9,7 +9,7 @@
  *   node e2e/parcours-rh.cjs ./captures
  */
 const { chromium } = require('playwright')
-const { choisirMotDePasse, NOUVEAU } = require('./premiere-connexion.cjs')
+const { choisirMotDePasse } = require('./premiere-connexion.cjs')
 const SHOTS = process.argv[2]
 const BASE = 'http://localhost:5173'
 let failures = 0
