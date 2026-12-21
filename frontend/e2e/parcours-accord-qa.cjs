@@ -11,6 +11,7 @@
  *   node e2e/parcours-accord-qa.cjs ./captures
  */
 const { chromium } = require('playwright')
+const { choisirMotDePasse, NOUVEAU } = require('./premiere-connexion.cjs')
 const SHOTS = process.argv[2]
 const BASE = 'http://localhost:5173'
 const WIDTH = 390
@@ -46,6 +47,7 @@ async function step(name, fn) {
     const cash = await (await browser.newContext(PHONE)).newPage()
     cash.on('pageerror', (e) => errors.push(e.message))
     await login(cash, 'caisse-qa@dabohair.test', 'caisse2026dabo')
+    await choisirMotDePasse(cash, BASE, 'caisse2026dabo')
     await cash.goto(BASE + '/admin/clients')
     await cash.getByRole('columnheader', { name: 'Offres par e-mail' }).waitFor()
     const w = await pageWidth(cash)
@@ -59,7 +61,7 @@ async function step(name, fn) {
   await step('Double clic « Elle accepte »', async () => {
     const cash = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage()
     cash.on('pageerror', (e) => errors.push(e.message))
-    await login(cash, 'caisse-qa@dabohair.test', 'caisse2026dabo')
+    await login(cash, 'caisse-qa@dabohair.test', NOUVEAU) // mot de passe personnel choisi à l'étape précédente
     await cash.goto(BASE + '/admin/clients')
     const row = cash.getByRole('row').filter({ hasText: 'Mariama Sow' }) // cliente avec e-mail : « Noter son accord » n'est proposé qu'aux clientes joignables par e-mail
     await row.getByRole('button', { name: /Noter son accord donné au salon/ }).click()

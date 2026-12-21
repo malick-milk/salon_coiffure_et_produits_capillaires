@@ -9,6 +9,7 @@
  *   node e2e/parcours-accord.cjs ./captures
  */
 const { chromium } = require('playwright')
+const { choisirMotDePasse, NOUVEAU } = require('./premiere-connexion.cjs')
 const SHOTS = process.argv[2]
 const BASE = 'http://localhost:5173'
 let failures = 0
@@ -91,6 +92,7 @@ async function login(page, email, pw) {
   const cashier = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage()
   cashier.on('pageerror', (e) => errors.push(e.message))
   await login(cashier, 'caisse-accord@dabohair.test', 'caisse2026dabo')
+  await choisirMotDePasse(cashier, BASE, 'caisse2026dabo')
   await cashier.goto(BASE + '/admin/clients')
   await cashier.getByRole('columnheader', { name: 'Offres par e-mail' }).waitFor()
   log(await cashier.getByRole('columnheader', { name: 'Dépensé' }).count() === 0 && !(await cashier.locator('main').textContent()).includes('Dépensé'), 'Caisse : la liste des clientes SANS les montants dépensés')

@@ -9,6 +9,7 @@
  *   node e2e/parcours-rh.cjs ./captures
  */
 const { chromium } = require('playwright')
+const { choisirMotDePasse, NOUVEAU } = require('./premiere-connexion.cjs')
 const SHOTS = process.argv[2]
 const BASE = 'http://localhost:5173'
 let failures = 0
@@ -99,6 +100,7 @@ async function login(page, email, pw) {
     data: { first_name: 'Ndèye', last_name: 'Caisse', email: 'caisse-rh@dabohair.test', phone: null, role: 'cashier', password: 'caisse2026dabo' } })
   const cashier = await (await browser.newContext()).newPage()
   await login(cashier, 'caisse-rh@dabohair.test', 'caisse2026dabo')
+  await choisirMotDePasse(cashier, BASE, 'caisse2026dabo')
   await cashier.goto(BASE + '/admin/commandes')
   await cashier.getByRole('navigation', { name: 'Menu ERP' }).waitFor()
   const api = await cashier.request.get(`${BASE}/api/v1/admin/hr/employees`, { headers: { Accept: 'application/json', Referer: BASE + '/admin' } })

@@ -5,6 +5,7 @@
  * Utilisation : node e2e/parcours-admin.cjs ./captures
  */
 const { chromium } = require('playwright')
+const { choisirMotDePasse, NOUVEAU } = require('./premiere-connexion.cjs')
 const SHOTS = process.argv[2] || '.'
 const BASE = 'http://localhost:5173'
 let failures = 0
@@ -323,6 +324,9 @@ async function login(page, email, password) {
   const p2 = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage()
   p2.on('pageerror', (e) => errors.push(e.message))
   await login(p2, 'khady@dabohair.test', 'caisse2026dabo')
+  await p2.waitForURL('**/admin') // la connexion est terminée
+  await choisirMotDePasse(p2, BASE, 'caisse2026dabo')
+  log(true, 'Caissier : à la première connexion, il remplace le mot de passe donné par la gérante')
   await p2.waitForURL('**/admin')
   await p2.getByText('Chiffre d’affaires').waitFor()
   log(await p2.getByText('CA du mois').count() === 0, 'Caissier : le chiffre d’affaires est masqué (le serveur ne l’envoie pas)')
