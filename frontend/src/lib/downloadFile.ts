@@ -17,15 +17,30 @@ export function fileNameFrom(disposition: string | undefined | null, fallback: s
   return plain?.[1]?.trim() || fallback
 }
 
+/**
+ * Enregistre un fichier déjà reçu (Blob) dans le dossier Téléchargements.
+ *
+ * Deux RESSOURCES sont ouvertes : une adresse blob: (le fichier gardé en mémoire tant qu'on ne la libère pas)
+ * et un lien <a> ajouté à la page. Comme le « finally » de Java, le bloc finally les rend TOUJOURS, même si
+ * click() lève une erreur (navigateur qui bloque le téléchargement) : pas de fuite de mémoire, pas de lien fantôme.
+ * L'adresse est libérée un peu plus tard : certains navigateurs lisent le fichier juste APRÈS le clic.
+ */
+export function saveBlob(blob: Blob, fileName: string): void {
+  const objectUrl = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  try {
+    a.href = objectUrl
+    a.download = fileName
+    document.body.append(a)
+    a.click()
+  } finally {
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000)
+  }
+}
+
 /** Télécharge `url` (relative à /api/v1) et l'enregistre dans le dossier Téléchargements */
 export async function downloadFile(url: string, fallbackName: string): Promise<void> {
   const res = await http.get<Blob>(url, { responseType: 'blob' })
-  const objectUrl = URL.createObjectURL(res.data)
-  const a = document.createElement('a')
-  a.href = objectUrl
-  a.download = fileNameFrom(res.headers['content-disposition'] as string | undefined, fallbackName)
-  document.body.append(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000)
+  saveBlob(res.data, fileNameFrom(res.headers['content-disposition'] as string | undefined, fallbackName))
 }

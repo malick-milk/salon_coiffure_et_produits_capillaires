@@ -10,7 +10,9 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Exceptions\UnauthorizedException;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
@@ -48,6 +50,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Suivi des erreurs (21 novembre 2026) : chaque erreur RAPPORTÉE (pas les 404, 422, 401…) est enregistrée et
         // signalée par e-mail à la propriétaire. Laravel continue ensuite son traitement normal (journal).
         $exceptions->report(fn (Throwable $e) => app(ErrorReporter::class)->fromException($e));
+        // Un créneau déjà pris ou un stock insuffisant sont des REFUS PRÉVUS (réponse 409 claire à la cliente),
+        // pas des pannes : ni ligne dans error_reports, ni e-mail à la propriétaire (QA du 21 décembre 2026).
+        $exceptions->dontReport([SlotUnavailableException::class, InsufficientStockException::class]);
 
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
@@ -94,5 +99,20 @@ return Application::configure(basePath: dirname(__DIR__))
                 429 => response()->json(['message' => 'Trop de requêtes. Réessayez dans un instant.'], 429, $e->getHeaders()),
                 default => null, // les autres erreurs HTTP gardent leur message (abort(422, '…'))
             };
+        });
+
+        // DERNIER FILET (comme un « catch (Exception e) » tout en haut d'un programme Java) : une erreur que personne
+        // n'a prévue (base coupée, bug, disque plein). Elle est déjà SIGNALÉE plus haut (report -> ErrorReporter) ;
+        // ici on décide seulement de ce que voit l'utilisateur : un message clair en français, jamais la trace,
+        // la requête SQL ni le chemin d'un fichier (OWASP A05). En développement (APP_DEBUG=true), le détail reste
+        // affiché pour pouvoir corriger.
+        $exceptions->render(function (Throwable $e, Request $request) {
+            if (! $request->is('api/*') || config('app.debug')
+                || $e instanceof HttpExceptionInterface || $e instanceof ValidationException
+                || $e instanceof AuthenticationException || $e instanceof HttpResponseException) {
+                return null; // Laravel garde son traitement habituel (422, 401, réponses déjà prêtes)
+            }
+
+            return response()->json(['message' => 'Une erreur inattendue est survenue. L’équipe est prévenue ; réessayez dans un instant.'], 500);
         });
     })->create();

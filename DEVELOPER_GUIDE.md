@@ -118,6 +118,7 @@ Fichiers de configuration à la racine :
 4. On vérifie des **permissions**, jamais des noms de rôles.
 5. Aucune donnée sensible (`cost_price`, `password`) dans une API Resource publique.
 6. Aucun emoji, ni dans l'interface ni dans les messages de commit.
+7. **Ce qui s'ouvre se referme, même en cas d'erreur** (`finally`, `DB::transaction`, nettoyage de `useEffect`), et une erreur ne s'avale jamais : on la corrige, on la traduit, on compense puis on relance, ou on la signale (`report`). Cours : [docs/APPRENDRE_ERREURS_ET_RESSOURCES.md](docs/APPRENDRE_ERREURS_ET_RESSOURCES.md).
 
 ## 5. Workflow Git
 - `main` : version stable, déployable.

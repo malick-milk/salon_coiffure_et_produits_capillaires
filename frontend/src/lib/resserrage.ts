@@ -3,6 +3,7 @@
  * chaque twist. Le délai vient du serveur (services.resserrage_after_days) ; ici, le calcul de la date et le fichier
  * « Ajouter à mon agenda » (.ics, lu par les agendas Google, Apple, Outlook).
  */
+import { saveBlob } from './downloadFile'
 
 /** « 2026-11-29 » + 60 jours → « 2027-01-28 » (calcul en UTC : jamais de décalage d'un jour) */
 export function addDaysIso(isoDate: string, days: number): string {
@@ -33,12 +34,5 @@ export function resserrageIcs(isoDate: string, title: string, description: strin
 
 /** Enregistre le fichier .ics : le téléphone propose de l'ouvrir dans l'agenda */
 export function downloadIcs(content: string, fileName: string): void {
-  const url = URL.createObjectURL(new Blob([content], { type: 'text/calendar;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = fileName
-  document.body.append(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  saveBlob(new Blob([content], { type: 'text/calendar;charset=utf-8' }), fileName) // lien et mémoire toujours libérés
 }

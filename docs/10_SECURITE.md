@@ -222,3 +222,18 @@ Le site accepte désormais des fichiers : c'est une porte d'entrée classique po
 | Exécution d'un fichier envoyé | Nom de fichier choisi par le serveur (`slug-aléatoire.webp`) ; Nginx sert ce dossier comme de simples fichiers, sans PHP | `deploy/nginx/dabohair.conf.template` |
 | Saturation du disque ou du serveur | 2 Mo par envoi (Nginx et PHP), 4 photos par produit, 30 envois par minute | Règles de validation et `throttle:30,1` |
 | N'importe qui envoie des photos | Route réservée au personnel ayant `products.manage` | `ProductCreationTest` (caissier : 403) |
+
+## 9. Erreurs et ressources : « fermer le flux après chaque opération » (21 décembre 2026)
+
+Une erreur au milieu d'une opération ne doit rien laisser derrière elle : ni flux ou tampon ouvert, ni fichier sans fiche en base, ni détail technique dans la réponse. Le cours complet, avec les exemples du projet et des exercices corrigés : [APPRENDRE_ERREURS_ET_RESSOURCES.md](APPRENDRE_ERREURS_ET_RESSOURCES.md).
+
+| Risque | Protection | Preuve |
+|---|---|---|
+| Pièce d'identité orpheline sur le disque si la base échoue (loi 2008-12) | Transaction (fiche, signature, journal) et suppression du fichier en cas d'échec ; à la suppression, la base d'abord, le disque ensuite | `ResourceCleanupTest` (2 tests, qui échouent sur l'ancien code) |
+| Photo produit orpheline, tampon de sortie GD laissé ouvert | Compensation et `finally` autour de `ob_start` | `ResourceCleanupTest` |
+| Flux de l'export CSV non refermé | Ouverture vérifiée, `fclose` dans `finally` | `AnalyticsApiTest` |
+| Trace, requête SQL ou chemin affichés lors d'une panne (OWASP A05) | Dernier filet de `bootstrap/app.php` : message français générique en production (APP_DEBUG=false), erreur toujours signalée par `ErrorReporter` | `ResourceCleanupTest` (3 tests) |
+| Mémoire du navigateur non rendue (adresse `blob:`, image, canvas, minuterie) | `finally` dans `saveBlob` et `resizeImage`, nettoyage de `useEffect` | `resourceCleanup.test.tsx` (5 tests) |
+| Erreur avalée en silence | Plus aucun `catch` vide sans justification écrite. Trois exceptions documentées (cours §5) ; une seule ne laisse aucune trace : l'envoi d'un signalement d'erreur du navigateur | Relecture : liste de contrôle du cours, §9 |
+| Échec de suppression d'un fichier jamais vu (disques en `'throw' => false` : `delete()` renvoie `false` sans lever) | `App\Support\Files::deleteOrReport` signale les deux formes d'échec | `LastResortHandlerTest`, `ResourceCleanupTest` |
+| Refus métier (409) signalés comme des pannes, e-mails inutiles à la propriétaire | `dontReport` pour `SlotUnavailableException` et `InsufficientStockException` | `ResourceCleanupTest`, `LastResortHandlerTest` |

@@ -4,12 +4,15 @@ namespace App\Services\Catalog;
 
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Support\Files;
 use GdImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Throwable;
 
 /**
  * Photos des produits envoyées depuis l'ERP.
@@ -37,18 +40,27 @@ class ProductImageService
 
         $webp = $this->toSquareWebp($file);
         $path = 'produits/'.Str::limit($product->slug, 60, '').'-'.Str::lower(Str::random(8)).'.webp';
-        Storage::disk('public')->put($path, $webp);
+        if (! Storage::disk('public')->put($path, $webp)) {
+            throw new RuntimeException('La photo n’a pas pu être enregistrée sur le disque.');
+        }
 
-        return DB::transaction(function () use ($product, $path) {
-            $isFirst = ! $product->images()->exists();
+        // Le fichier est écrit AVANT la ligne en base : si la base échoue, on le supprime (sinon fichier orphelin
+        // qui occupe le disque pour rien), puis l'erreur continue son chemin (elle est signalée, pas avalée).
+        try {
+            return DB::transaction(function () use ($product, $path) {
+                $isFirst = ! $product->images()->exists();
 
-            return $product->images()->create([
-                'path' => '/storage/'.$path,
-                'alt_text' => $product->brand?->name ? $product->displayName().' · '.$product->brand->name : $product->displayName(),
-                'position' => (int) $product->images()->max('position') + ($isFirst ? 0 : 1),
-                'is_primary' => $isFirst, // la première photo devient la photo principale
-            ]);
-        });
+                return $product->images()->create([
+                    'path' => '/storage/'.$path,
+                    'alt_text' => $product->brand?->name ? $product->displayName().' · '.$product->brand->name : $product->displayName(),
+                    'position' => (int) $product->images()->max('position') + ($isFirst ? 0 : 1),
+                    'is_primary' => $isFirst, // la première photo devient la photo principale
+                ]);
+            });
+        } catch (Throwable $e) {
+            Files::deleteOrReport('public', $path); // un échec de cette compensation est signalé à son tour
+            throw $e;
+        }
     }
 
     public function remove(Product $product, ProductImage $image): void
@@ -64,8 +76,9 @@ class ProductImageService
             }
         });
         // Seules les photos envoyées par l'ERP sont supprimées du disque (pas celles du dossier du site, /images/…)
+        // La fiche est déjà à jour : un échec du disque est signalé sans faire échouer la suppression
         if (str_starts_with($image->path, '/storage/')) {
-            Storage::disk('public')->delete(Str::after($image->path, '/storage/'));
+            Files::deleteOrReport('public', Str::after($image->path, '/storage/'));
         }
     }
 
@@ -84,7 +97,8 @@ class ProductImageService
     /** Lit l'image, la redresse (photos de téléphone tournées), la recadre en carré et la réduit */
     private function toSquareWebp(UploadedFile $file): string
     {
-        $source = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
+        $bytes = @file_get_contents($file->getRealPath());
+        $source = $bytes === false || $bytes === '' ? false : @imagecreatefromstring($bytes);
         if (! $source instanceof GdImage) {
             throw ValidationException::withMessages(['image' => 'Ce fichier n\'est pas une image lisible (JPG, PNG ou WebP).']);
         }
@@ -100,10 +114,23 @@ class ProductImageService
         imagefill($square, 0, 0, (int) imagecolorallocate($square, 255, 255, 255));
         imagecopyresampled($square, $source, 0, 0, intdiv($width - $side, 2), intdiv($height - $side, 2), $target, $target, $side, $side);
 
+        // imagewebp écrit sur la SORTIE : on la capte dans un tampon. Le tampon est TOUJOURS refermé (finally),
+        // sinon, en cas d'erreur, il resterait ouvert et ses octets partiraient dans la réponse HTTP suivante.
+        $level = ob_get_level();
         ob_start();
-        imagewebp($square, null, 82);
+        try {
+            $ok = imagewebp($square, null, 82);
+            $webp = (string) ob_get_contents();
+        } finally {
+            while (ob_get_level() > $level) {
+                ob_end_clean();
+            }
+        }
+        if (! $ok || $webp === '') {
+            throw new RuntimeException('La conversion de la photo en WebP a échoué.');
+        }
 
-        return (string) ob_get_clean();
+        return $webp;
     }
 
     /** Un téléphone enregistre souvent la photo « couchée » avec une étiquette EXIF « tourner de 90° » */

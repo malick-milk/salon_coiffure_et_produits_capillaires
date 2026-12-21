@@ -5,6 +5,7 @@ namespace App\Services\Analytics;
 use App\Models\Order;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -16,6 +17,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * - INJECTION DE FORMULE (OWASP « CSV Injection ») : une cellule texte commençant par = + - @
  *   serait exécutée comme une formule par Excel. On la préfixe d'une apostrophe.
  * - Flux (streaming) : les lignes sont écrites au fur et à mesure, sans tout charger en mémoire.
+ *   Le flux est toujours refermé (try/finally), voir docs/APPRENDRE_ERREURS_ET_RESSOURCES.md.
  */
 class CsvExporter
 {
@@ -35,13 +37,21 @@ class CsvExporter
         $filename = "dabo-hair_{$dataset}_{$from->toDateString()}_{$to->toDateString()}.csv";
 
         return response()->streamDownload(function () use ($header, $rows) {
+            // Équivalent du try-with-resources de Java : le flux est FERMÉ dans « finally », même si une
+            // ligne fait planter l'export (base coupée au milieu du curseur, valeur illisible…).
             $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF"); // BOM UTF-8 : Excel affiche correctement les accents
-            fputcsv($out, $header, ';', escape: '');
-            foreach ($rows as $row) {
-                fputcsv($out, array_map(self::sanitize(...), (array) $row), ';', escape: '');
+            if ($out === false) {
+                throw new RuntimeException('Impossible d’ouvrir le flux de sortie de l’export CSV.');
             }
-            fclose($out);
+            try {
+                fwrite($out, "\xEF\xBB\xBF"); // BOM UTF-8 : Excel affiche correctement les accents
+                fputcsv($out, $header, ';', escape: '');
+                foreach ($rows as $row) {
+                    fputcsv($out, array_map(self::sanitize(...), (array) $row), ';', escape: '');
+                }
+            } finally {
+                fclose($out);
+            }
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'no-store']);
     }
 

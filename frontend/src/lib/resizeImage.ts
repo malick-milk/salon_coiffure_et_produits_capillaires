@@ -21,17 +21,25 @@ export async function resizeImage(file: File): Promise<Blob> {
   } catch {
     throw new Error(`« ${file.name} » n'est pas une image lisible. Utilisez une photo JPG, PNG ou WebP.`)
   }
-  const { width, height } = fitWithin(bitmap.width, bitmap.height)
+  // L'image décodée (bitmap) et la zone de dessin (canvas) occupent beaucoup de mémoire : sur un téléphone,
+  // ne pas les rendre fait planter l'onglet après quelques photos. Le finally les libère dans TOUS les cas,
+  // y compris quand le dessin ou la conversion échoue (même principe que le finally de Java).
   const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Votre navigateur ne peut pas préparer la photo.')
-  ctx.fillStyle = '#ffffff' // une image PNG transparente ne devient pas noire en JPEG
-  ctx.fillRect(0, 0, width, height)
-  ctx.drawImage(bitmap, 0, 0, width, height)
-  bitmap.close()
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88))
-  if (!blob) throw new Error('Votre navigateur ne peut pas préparer la photo.')
-  return blob
+  try {
+    const { width, height } = fitWithin(bitmap.width, bitmap.height)
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Votre navigateur ne peut pas préparer la photo.')
+    ctx.fillStyle = '#ffffff' // une image PNG transparente ne devient pas noire en JPEG
+    ctx.fillRect(0, 0, width, height)
+    ctx.drawImage(bitmap, 0, 0, width, height)
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88))
+    if (!blob) throw new Error('Votre navigateur ne peut pas préparer la photo.')
+    return blob
+  } finally {
+    bitmap.close()
+    canvas.width = 0 // rend la mémoire du canvas tout de suite (Safari sur iPhone la garde sinon)
+    canvas.height = 0
+  }
 }

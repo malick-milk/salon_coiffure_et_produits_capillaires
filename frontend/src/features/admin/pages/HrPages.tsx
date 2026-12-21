@@ -391,13 +391,15 @@ function AccessPreview({ role, job }: { role: string | null; job: string }) {
 
 /** Montré UNE fois après la création du compte : la gérante le transmet de vive voix ou sur papier, jamais par e-mail */
 function TemporaryPassword({ password, email }: { password: string; email: string }) {
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<'yes' | 'failed' | null>(null)
   async function copy() {
     try {
       await navigator.clipboard.writeText(password)
-      setCopied(true)
+      setCopied('yes')
     } catch {
-      setCopied(false)
+      // Le navigateur refuse l'accès au presse-papiers (page non sécurisée, autorisation refusée) : on LE DIT,
+      // sinon la gérante croirait le mot de passe copié alors qu'il ne l'est pas (une erreur ne s'avale jamais).
+      setCopied('failed')
     }
   }
   return (
@@ -406,8 +408,9 @@ function TemporaryPassword({ password, email }: { password: string; email: strin
       <span className="text-sm">Mot de passe provisoire, à lui donner en main propre (il ne sera plus affiché) :</span>
       <span className="flex flex-wrap items-center gap-3">
         <code className="rounded-lg bg-white px-3 py-1.5 font-mono text-lg tracking-wider text-ink">{password}</code>
-        <Button type="button" variant="subtle" onClick={copy}><Copy aria-hidden="true" /> {copied ? 'Copié' : 'Copier'}</Button>
+        <Button type="button" variant="subtle" onClick={copy}><Copy aria-hidden="true" /> {copied === 'yes' ? 'Copié' : 'Copier'}</Button>
       </span>
+      {copied === 'failed' && <span role="alert" className="text-sm font-semibold text-[#991b1b]">La copie automatique n’a pas marché : recopiez le mot de passe à la main.</span>}
       <span className="text-sm">À sa première connexion, l’ERP lui demande de choisir son propre mot de passe.</span>
     </div>
   )

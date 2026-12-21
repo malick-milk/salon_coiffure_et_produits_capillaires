@@ -22,6 +22,9 @@ export function reportError(error: unknown, type?: string): void {
   sent.add(key)
   void http
     .post('/client-errors', { type: (type ?? e.name).slice(0, 100), message: e.message.slice(0, 1000), page: window.location.pathname, stack: (e.stack ?? '').slice(0, 2000) })
+    // SEUL catch vide voulu du projet : si l'envoi du signalement échoue, le signaler à son tour relancerait une
+    // erreur à envoyer… sans fin. On abandonne donc en silence ; la visiteuse n'est jamais gênée (voir le cours,
+    // docs/APPRENDRE_ERREURS_ET_RESSOURCES.md, « les exceptions légitimes »).
     .catch(() => {})
 }
 

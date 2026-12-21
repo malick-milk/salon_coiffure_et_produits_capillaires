@@ -10,6 +10,7 @@ use App\Models\Setting;
 use App\Models\Stylist;
 use App\Models\User;
 use App\Services\Hr\ContractRules;
+use App\Support\Files;
 use App\Support\Phone;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -21,8 +22,10 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Spatie\Activitylog\Models\Activity;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 /**
  * CONTRATS ET RH (maquette validée le 26 novembre 2026). Route protégée par la permission hr.manage,
@@ -221,16 +224,29 @@ class HrAdminController extends Controller
         ], ['document.max' => 'Le fichier dépasse 5 Mo.', 'document.mimes' => 'Formats acceptés : PDF, JPG ou PNG.']);
         $file = $request->file('document');
         $path = $file->storeAs('hr/'.$employee->id, Str::random(32).'.'.$file->extension(), self::DISK);
-        $contract = $this->current($employee);
-        $employee->documents()->create([
-            'employment_contract_id' => $contract?->id, 'kind' => $data['kind'], 'original_name' => Str::limit($file->getClientOriginalName(), 180, ''),
-            'path' => $path, 'mime' => (string) $file->getMimeType(), 'size' => (int) $file->getSize(), 'uploaded_by' => $request->user()->id,
-        ]);
-        // Le contrat signé est enregistré : le contrat est signé (l'alerte « Contrat non signé » disparaît)
-        if ($data['kind'] === 'contract' && $contract && ! $contract->signed_on) {
-            $contract->update(['signed_on' => now()->toDateString()]);
+        if ($path === false) {
+            throw new RuntimeException('La pièce n’a pas pu être enregistrée sur le disque.');
         }
-        activity('hr')->performedOn($employee)->causedBy($request->user())->withProperties(['kind' => $data['kind']])->event('document_added')->log('document added');
+        // Le fichier (souvent une pièce d'identité) est écrit AVANT la ligne en base. Si la base échoue, il ne doit
+        // pas rester sur le disque sans fiche qui le référence : personne ne pourrait plus le retrouver ni le supprimer
+        // (loi 2008-12 : pas de donnée personnelle conservée sans raison). On le supprime, puis l'erreur continue.
+        try {
+            DB::transaction(function () use ($employee, $file, $path, $data, $request) {
+                $contract = $this->current($employee);
+                $employee->documents()->create([
+                    'employment_contract_id' => $contract?->id, 'kind' => $data['kind'], 'original_name' => Str::limit($file->getClientOriginalName(), 180, ''),
+                    'path' => $path, 'mime' => (string) $file->getMimeType(), 'size' => (int) $file->getSize(), 'uploaded_by' => $request->user()->id,
+                ]);
+                // Le contrat signé est enregistré : le contrat est signé (l'alerte « Contrat non signé » disparaît)
+                if ($data['kind'] === 'contract' && $contract && ! $contract->signed_on) {
+                    $contract->update(['signed_on' => now()->toDateString()]);
+                }
+                activity('hr')->performedOn($employee)->causedBy($request->user())->withProperties(['kind' => $data['kind']])->event('document_added')->log('document added');
+            });
+        } catch (Throwable $e) {
+            Files::deleteOrReport(self::DISK, $path); // un échec de cette compensation est signalé à son tour
+            throw $e;
+        }
 
         return response()->json(['data' => $this->sheet($employee->fresh())], 201);
     }
@@ -245,9 +261,13 @@ class HrAdminController extends Controller
     public function destroyDocument(Request $request, EmployeeDocument $document): JsonResponse
     {
         $employee = $document->employee;
-        Storage::disk(self::DISK)->delete($document->path);
-        $document->delete();
-        activity('hr')->performedOn($employee)->causedBy($request->user())->withProperties(['kind' => $document->kind])->event('document_removed')->log('document removed');
+        // D'abord la base, ENSUITE le disque : si la suppression en base échoue, le fichier est encore là et la fiche
+        // reste cohérente. Un échec du disque après coup est signalé (Files::deleteOrReport) sans annuler ce qui est fait.
+        DB::transaction(function () use ($document, $employee, $request) {
+            $document->delete();
+            activity('hr')->performedOn($employee)->causedBy($request->user())->withProperties(['kind' => $document->kind])->event('document_removed')->log('document removed');
+        });
+        Files::deleteOrReport(self::DISK, $document->path); // un échec du disque est signalé, jamais avalé
 
         return response()->json(['data' => $this->sheet($employee->fresh())]);
     }

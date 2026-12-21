@@ -1,6 +1,6 @@
 /** FICHE PRODUIT : photos, prix, contenances (variantes), quantité, ajout au panier */
 import { Check, Minus, Plus, ShoppingBag, Store, Truck } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ImagePlaceholder } from '@/components/common/Placeholder'
 import { Seo } from '@/components/common/Seo'
@@ -23,6 +23,13 @@ export function ProductPage() {
   const add = useCart((s) => s.add)
   const [quantity, setQuantity] = useState(1)
   const [added, setAdded] = useState(false)
+  // La confirmation « Ajouté » s'efface après 2,5 s. La minuterie est une ressource : elle est ANNULÉE si la cliente
+  // quitte la page avant (fonction de nettoyage de useEffect, l'équivalent React du finally).
+  useEffect(() => {
+    if (!added) return
+    const timer = window.setTimeout(() => setAdded(false), 2500)
+    return () => window.clearTimeout(timer)
+  }, [added])
 
   if (isError) {
     if (apiErrorStatus(error) === 404) return <NotFoundPage />
@@ -53,7 +60,6 @@ export function ProductPage() {
   const addToCart = () => {
     add({ productId: product.id, slug: product.slug, name: product.name, unitSize: product.unit_size, price: product.price, memberPrice: product.member_price ?? null }, quantity)
     setAdded(true)
-    window.setTimeout(() => setAdded(false), 2500)
   }
 
   return (
