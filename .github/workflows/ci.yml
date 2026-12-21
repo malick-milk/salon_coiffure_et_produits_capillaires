@@ -206,6 +206,10 @@ jobs:
         run: (cd backend && php artisan migrate:fresh --seed --force) && node frontend/e2e/parcours-accord-qa.cjs captures
       - name: Parcours coiffeuses, nouvel employé et analyste (base remise à zéro)
         run: (cd backend && php artisan migrate:fresh --seed --force) && node frontend/e2e/parcours-coiffeuses.cjs captures
+      - name: Menu de l'ERP au téléphone (base remise à zéro)
+        run: (cd backend && php artisan migrate:fresh --seed --force) && node frontend/e2e/parcours-menu-telephone.cjs captures
+      - name: Menu de l'ERP au téléphone, cas limites (base remise à zéro)
+        run: (cd backend && php artisan migrate:fresh --seed --force) && node frontend/e2e/parcours-menu-telephone-limites.cjs captures
       - name: Concurrence et charge (base remise à zéro)
         run: (cd backend && php artisan migrate:fresh --seed --force) && node backend/tests/charge/concurrence.mjs
       - name: Concurrence de l'accord aux offres (base remise à zéro)

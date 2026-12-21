@@ -391,3 +391,53 @@ Quand le vrai champ est caché (`sr-only`), par exemple un bouton radio stylé e
 - **`features/admin/erpFocus.test.ts`** échoue sur un anneau de focus en or vif, ou sur un champ caché dont l'étiquette ne montre pas le focus.
 
 Rapport QA : `docs/qa/2026-12-21-erp-couleurs.md`.
+
+## 17. Le menu de l'ERP au téléphone : un `<dialog>` natif (21 décembre 2026)
+
+La maquette « A · menu replié » a été validée le 21 décembre 2026. Sous `lg` (1024 px), le menu prenait environ 270 px en haut de l'écran : on ne voyait que 2 rubriques sur 16 et les groupes avaient disparu. Il est remplacé par une barre noire de 60 px qui garde le logo et un bouton « Menu » écrit en toutes lettres. Ce bouton ouvre un panneau qui contient les mêmes groupes et les mêmes rubriques que sur ordinateur, filtrés par rôle. Sur écran large, le menu latéral ne change pas.
+
+### Pourquoi un `<dialog>` NATIF ?
+
+Un panneau modal doit respecter quatre règles d'accessibilité :
+
+1. le focus clavier reste dans le panneau ;
+2. Échap le ferme ;
+3. la page derrière ne réagit plus (ni clic, ni lecteur d'écran) ;
+4. à la fermeture, le focus revient sur le bouton qui l'a ouvert.
+
+Avec un `<div>`, il faut coder ces quatre règles à la main, et il est facile d'en oublier une. Avec `<dialog>` ouvert par `showModal()`, **le navigateur les applique tout seul**.
+
+Il reste à notre charge, dans `MobileMenu` (`features/admin/AdminLayout.tsx`) :
+
+- **Fermeture au toucher d'une rubrique**, *même celle déjà ouverte* : dans ce cas l'adresse ne change pas, donc écouter seulement le changement de page ne suffit pas. `MenuGroups` reçoit une fonction `onNavigate`, branchée sur le `onClick` de chaque `NavLink`.
+- **Fermeture au clic sur le fond sombre.** On reconnaît ce clic au fait que sa cible est le `<dialog>` lui-même. C'est un simple confort pour la souris et le doigt : au clavier, Échap et « Fermer » font la même chose.
+- **Fermeture au passage en écran large**, détecté avec `matchMedia`.
+- **Synchronisation de l'état React** quand c'est le navigateur qui ferme (Échap, geste « retour ») : l'événement `close` remet l'état à « fermé ».
+- **Blocage du défilement** de la page derrière : on met `overflow: hidden` sur `<html>`. La valeur précédente est remise dans le `return` du `useEffect`, qui s'exécute à coup sûr, comme un `finally`. Même si l'on quitte l'ERP panneau ouvert, la page ne reste pas bloquée.
+
+À noter pour les tests au clavier : après le dernier lien, le focus passe par la barre du navigateur (dans Playwright, c'est `BODY`) puis revient dans le panneau. C'est le comportement normal, pas une fuite. Le vrai critère est qu'**aucun élément de la page derrière** ne reçoive le focus.
+
+### Ce que la revue QA a corrigé (21 décembre 2026)
+
+- **La déconnexion menait à l'écran de connexion au lieu de l'accueil.** Ce bug existait déjà, sur toutes les tailles d'écran. Voici l'enchaînement : `useLogout` appelle `navigate('/')`, que React Router met en attente ; il vide ensuite l'utilisateur, ce qui prend effet immédiatement. `AdminLayout` se réaffiche donc avec `user = null`, et sa redirection « pas connecté → Connexion » passe avant `navigate('/')`. Correction : un état `leaving`, mis à vrai avant `mutate()`. Quand il est vrai, la redirection mène à l'accueil.
+- **Double toucher sur « Se déconnecter ».** Le bouton est désactivé pendant l'envoi : une seule requête part.
+- **« Retour » après un filtre (`?status=…`), panneau ouvert.** L'adresse de page ne change pas, donc écouter `pathname` ne suffisait pas : le panneau restait ouvert. On écoute maintenant `location.key`, qui change à chaque entrée de l'historique.
+- **Double toucher sur « Menu ».** Le 2e toucher tombait sur le fond sombre et refermait aussitôt le panneau. Le fond ignore maintenant les touchers pendant les 500 premières millisecondes.
+- **Barre du téléphone en `<div>` et non en `<header>`.** L'en-tête du contenu est déjà le repère « banner », et une page ne doit en avoir qu'un.
+
+### Tests
+
+- **`features/admin/AdminLayout.test.tsx` (Vitest).** jsdom ne connaît pas `showModal()`, donc on le simule, et ces tests ne vérifient que notre logique :
+  - `aria-expanded` ;
+  - la fermeture par « Fermer », par une rubrique, par la rubrique déjà ouverte, par le fond et par un événement `close` ;
+  - le nettoyage du défilement ;
+  - le filtrage par rôle.
+- **`e2e/parcours-menu-telephone.cjs` et `e2e/parcours-menu-telephone-limites.cjs` (vrai Chromium à 390 px, joués par la CI).** Le second couvre le retour arrière, les doubles touchers et la déconnexion. Il vérifie ce que la simulation ne peut pas prouver :
+  - le focus enfermé puis rendu à « Menu » ;
+  - la page derrière inerte : même un `focus()` forcé par script est refusé ;
+  - le défilement bloqué ;
+  - des cibles d'au moins 44 px ;
+  - aucun débordement de côté ;
+  - le passage en écran large.
+
+Le panneau contient lui aussi un `<nav aria-label="Menu ERP">`. Lecteurs d'écran et tests retrouvent donc le même repère sur téléphone et sur ordinateur, et il n'y a jamais de doublon : l'élément fermé est en `display: none`, donc absent de l'arbre d'accessibilité.
