@@ -106,7 +106,8 @@ adresse et notes (`App\Support\CustomerIdentity`).
   aucun créneau, y compris en « peu importe » (« première coiffeuse libre »). **Elle revient toute seule** après la
   date de fin. Une absence de quelques heures bloque seulement ces heures.
 - **Les rendez-vous déjà pris ne sont pas annulés tout seuls** : la page les liste avec **« Confier à … »** (seulement
-  les coiffeuses vraiment libres : visibles, qui font la prestation, ni absentes ni occupées) ou **« Annuler »**
+  les coiffeuses vraiment libres : visibles, qui font la prestation, ni absentes ni occupées ; la cliente reçoit un
+  e-mail, un SMS et une notification « Votre rendez-vous sera assuré par … », décision du 21 décembre 2026) ou **« Annuler »**
   (la cliente reçoit l'e-mail habituel avec le motif « Votre coiffeuse est indisponible ce jour-là », jamais « maladie »).
 - **Qui peut déclarer une absence ?** La gérante (propriétaire) et le manager (permission `stylists.manage`).
   La caisse ne le peut pas pour l'instant ; c'est une ligne à changer dans `RolesAndPermissionsSeeder` si besoin.

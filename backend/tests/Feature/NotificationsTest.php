@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Notifications\BookingCancelledByCustomer;
 use App\Notifications\BookingCancelledBySalon;
 use App\Notifications\BookingConfirmed;
+use App\Notifications\BookingReassigned;
 use App\Notifications\BookingReceived;
 use App\Notifications\BookingReminder;
 use App\Notifications\Channels\SmsChannel;
@@ -177,7 +178,7 @@ class NotificationsTest extends TestCase
             'subject_label' => 'Micro twist', 'sent_at' => now(), 'expires_at' => now()->addDays(14)]);
         $messages = [
             new BookingReceived($booking), new BookingConfirmed($booking), new BookingReminder($booking),
-            new BookingCancelledBySalon($booking), new BookingCancelledByCustomer($booking),
+            new BookingCancelledBySalon($booking), new BookingCancelledByCustomer($booking), new BookingReassigned($booking),
             new SatisfactionSurveyRequest($survey, str_repeat('b', 40)),
         ];
         foreach ($messages as $n) {

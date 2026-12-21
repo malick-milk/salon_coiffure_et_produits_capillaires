@@ -7,6 +7,8 @@ use App\Models\Booking;
 use App\Models\Service;
 use App\Models\Stylist;
 use App\Models\StylistTimeOff;
+use App\Notifications\BookingReassigned;
+use App\Support\Notify;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -26,7 +28,7 @@ use Illuminate\Validation\ValidationException;
  *   (AvailabilityService lit stylist_time_off), et la coiffeuse revient seule après la date de fin.
  *   Une absence « du 2 au 4, de 9 h à 12 h » = 3 lignes d'un même lot (batch), affichées et retirées ensemble.
  * - Les rendez-vous déjà pris pendant l'absence ne sont PAS annulés tout seuls : on les confie à une autre
- *   coiffeuse libre (reassign) ou on les annule par le circuit habituel (la cliente est prévenue).
+ *   coiffeuse libre (reassign, la cliente est prévenue) ou on les annule par le circuit habituel (la cliente est prévenue).
  */
 class StylistAdminController extends Controller
 {
@@ -159,6 +161,8 @@ class StylistAdminController extends Controller
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['stylist_id' => 'Ce créneau vient d’être pris par une autre réservation.']);
         }
+        // La cliente est prévenue (e-mail, SMS, cloche de son espace) : elle sait qui la coiffera (décision du 21 décembre 2026)
+        Notify::customer($booking->loadMissing('customer')->customer, new BookingReassigned($booking->fresh(['stylist'])));
 
         return response()->json(['data' => ['reference' => $booking->reference, 'stylist_id' => $booking->stylist_id]]);
     }

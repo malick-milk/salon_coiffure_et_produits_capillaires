@@ -237,7 +237,7 @@ function BookingsToHandle({ bookings, onDone }: { bookings: ToHandle[]; onDone: 
 
   return (
     <Card title={`${bookings.length} rendez-vous pendant une absence`}>
-      <p className="text-[13px] text-[#52525b]">Ils ne sont pas annulés tout seuls. Pour chacun : le confier à une autre coiffeuse libre, ou l’annuler (la cliente est prévenue par e-mail avec le motif « coiffeuse indisponible »).</p>
+      <p className="text-[13px] text-[#52525b]">Ils ne sont pas annulés tout seuls. Pour chacun : le confier à une autre coiffeuse libre (la cliente reçoit le nom de sa nouvelle coiffeuse), ou l’annuler (elle est prévenue avec le motif « coiffeuse indisponible »). Le vrai motif n’est jamais envoyé.</p>
       {error && <Feedback kind="error">{firstError(error)}</Feedback>}
       <ul className="flex flex-col divide-y divide-[#e4e4e7]">
         {bookings.map((b) => (
@@ -255,7 +255,7 @@ function BookingsToHandle({ bookings, onDone }: { bookings: ToHandle[]; onDone: 
               <span className="flex flex-wrap gap-2">
                 {b.free_stylists.map((s) => (
                   <Button key={s.id} variant="dark" size="sm" disabled={busy}
-                    onClick={() => reassign.mutate({ reference: b.reference, stylist_id: s.id }, { onSuccess: () => onDone(`Rendez-vous de ${b.customer_name} confié à ${s.name}.`) })}>
+                    onClick={() => reassign.mutate({ reference: b.reference, stylist_id: s.id }, { onSuccess: () => onDone(`Rendez-vous de ${b.customer_name} confié à ${s.name}, la cliente est prévenue.`) })}>
                     Confier à {s.name}
                   </Button>
                 ))}

@@ -10,6 +10,7 @@ use App\Models\Stylist;
 use App\Models\StylistTimeOff;
 use App\Models\User;
 use App\Notifications\BookingCancelledBySalon;
+use App\Notifications\BookingReassigned;
 use Database\Seeders\SalonTestScenarioSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -173,11 +174,18 @@ class StylistAbsencesTest extends TestCase
         $nattes = $this->booking($fatou, '2026-12-22 15:00', 'nattes-collees');
         $this->actingAsRole('manager');
 
+        Notification::fake();
         $this->postJson("/api/v1/admin/bookings/{$soin->reference}/reassign", ['stylist_id' => $bineta->id])->assertOk();
         $this->assertSame($bineta->id, $soin->fresh()->stylist_id);
+        // La cliente est prévenue, avec le nom de la nouvelle coiffeuse et jamais le motif de l'absence
+        Notification::assertSentTo($soin->customer, BookingReassigned::class, function (BookingReassigned $n) use ($soin) {
+            $html = (string) $n->toMail($soin->customer)->render();
+
+            return $n->stylist === 'Bineta' && str_contains($html, 'assuré par') && ! str_contains($html, 'sick') && ! str_contains($html, 'aladie');
+        });
         $this->assertDatabaseHas('activity_log', ['log_name' => 'bookings', 'event' => 'reassigned', 'subject_id' => $soin->id]);
 
-        // Bineta ne fait pas les nattes collées
+        // Bineta ne fait pas les nattes collées (refus : aucun message à la cliente)
         $this->postJson("/api/v1/admin/bookings/{$nattes->reference}/reassign", ['stylist_id' => $bineta->id])->assertUnprocessable()->assertJsonValidationErrors('stylist_id');
         // Bineta absente ce jour-là
         $other = $this->booking($fatou, '2026-12-24 10:00');
