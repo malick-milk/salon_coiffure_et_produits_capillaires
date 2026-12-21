@@ -42,7 +42,7 @@ function pay(r: Pick<HrRow, 'type' | 'base_salary' | 'commission_rate'>) {
 function AlertCard({ alert, action }: { alert: HrAlert; action?: ReactNode }) {
   const danger = alert.level === 'danger'
   return (
-    <div className={cn('flex flex-col gap-1 rounded-2xl border p-4', danger ? 'border-[#fecaca] bg-[#fef2f2] text-[#991b1b]' : 'border-[#fde68a] bg-[#fffbeb] text-[#78350f]')}>
+    <div className={cn('flex flex-col gap-1 rounded-2xl border p-4', danger ? 'border-bad-line bg-bad-tint text-bad-hover' : 'border-warn-line bg-warn-tint text-warn')}>
       <strong>{alert.title}</strong>
       <span className="text-sm">{alert.text}</span>
       {action}
@@ -63,16 +63,16 @@ export function HrListPage() {
       <PageHeader
         title="Contrats et RH"
         subtitle="Les contrats de travail de l’équipe. Visible par la propriétaire seulement : salaires et pièces d’identité sont confidentiels."
-        actions={<Button asChild variant="dark"><Link to="/admin/contrats/nouveau"><Plus aria-hidden="true" /> Nouvel employé</Link></Button>}
+        actions={<Button asChild variant="erpPrimary"><Link to="/admin/contrats/nouveau"><Plus aria-hidden="true" /> Nouvel employé</Link></Button>}
       />
       {hr.isError ? <QueryError message={apiErrorMessage(hr.error)} onRetry={() => hr.refetch()} />
-        : hr.isPending ? <Skeleton className="h-64 bg-[#e4e4e7]" /> : (
+        : hr.isPending ? <Skeleton className="h-64 bg-erp-line" /> : (
           <>
             {hr.data.alerts.length > 0 && (
               <section aria-label="À traiter" className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
                 {hr.data.alerts.map((a, i) => (
                   <AlertCard key={i} alert={a} action={
-                    <Link to={`/admin/contrats/${a.employee_id}`} className={cn('text-sm font-semibold underline', a.level === 'danger' ? 'text-[#991b1b]' : 'text-gold-text')}>
+                    <Link to={`/admin/contrats/${a.employee_id}`} className={cn('text-sm font-semibold underline', a.level === 'danger' ? 'text-bad-hover' : 'text-gold-text')}>
                       {a.kind === 'unsigned' ? 'Ajouter le contrat signé' : 'Ouvrir le contrat'}<span className="sr-only"> de {rows.find((r) => r.id === a.employee_id)?.name}</span>
                     </Link>
                   } />
@@ -81,10 +81,10 @@ export function HrListPage() {
             )}
             <Card
               title={`L’équipe (${rows.length} contrat${rows.length > 1 ? 's' : ''} en cours)`}
-              actions={<span className="text-sm text-[#52525b]">Salaires fixes du mois : <strong className="text-ink">{formatPrice(hr.data.payroll.base_total)}</strong>
+              actions={<span className="text-sm text-erp-muted">Salaires fixes du mois : <strong className="text-ink">{formatPrice(hr.data.payroll.base_total)}</strong>
                 {hr.data.payroll.commissions > 0 && <> + commissions {formatPrice(hr.data.payroll.commissions)}</>}</span>}
             >
-              {rows.length === 0 ? <p className="text-sm text-[#52525b]">Aucun contrat pour l’instant. Commencez par « Nouvel employé ».</p> : <TeamTable rows={rows} />}
+              {rows.length === 0 ? <p className="text-sm text-erp-muted">Aucun contrat pour l’instant. Commencez par « Nouvel employé ».</p> : <TeamTable rows={rows} />}
               {ended.length > 0 && (
                 <button type="button" aria-expanded={showEnded} onClick={() => setShowEnded((v) => !v)} className="self-start text-sm font-semibold text-gold-text underline">
                   {showEnded ? 'Masquer' : 'Voir aussi'} les contrats terminés ({ended.length})
@@ -130,7 +130,7 @@ export function HrSheetPage() {
   const query = useHrEmployee(id)
   if (id === null) return <HrForm sheet={null} options={null} />
   if (query.isError) return <QueryError message={apiErrorMessage(query.error)} onRetry={() => query.refetch()} />
-  if (query.isPending) return <Skeleton className="h-96 bg-[#e4e4e7]" />
+  if (query.isPending) return <Skeleton className="h-96 bg-erp-line" />
   return <HrForm key={query.data.data.id} sheet={query.data.data} options={query.data.options} />
 }
 
@@ -198,10 +198,10 @@ function HrForm({ sheet, options }: { sheet: HrSheet | null; options: HrOptions 
   return (
     <>
       <Seo title={`ERP — ${sheet ? sheet.employee.name : 'Nouvel employé'}`} />
-      <nav aria-label="Fil d’Ariane" className="text-[13px] text-[#52525b]"><Link to="/admin/contrats" className="underline">Contrats et RH</Link> / {sheet?.employee.name ?? 'Nouvel employé'}</nav>
+      <nav aria-label="Fil d’Ariane" className="text-[13px] text-erp-muted"><Link to="/admin/contrats" className="underline">Contrats et RH</Link> / {sheet?.employee.name ?? 'Nouvel employé'}</nav>
       <PageHeader title={title} subtitle={sheet ? undefined : 'La personne, son métier, son contrat et son accès à l’ERP, en une seule fois.'} actions={<>
         {contract && <DownloadButton url={hrContractPdfUrl(contract.id)} fileName={`contrat-${sheet?.employee.name ?? ''}.pdf`} onError={setDownloadError}>Télécharger le contrat (PDF)</DownloadButton>}
-        {!ended && <Button type="submit" form={`${p}-form`} variant="dark" disabled={mutation.isPending}>{mutation.isPending ? 'Enregistrement…' : 'Enregistrer'}</Button>}
+        {!ended && <Button type="submit" form={`${p}-form`} variant="erpPrimary" disabled={mutation.isPending}>{mutation.isPending ? 'Enregistrement…' : 'Enregistrer'}</Button>}
       </>} />
       {done && <Feedback kind="success">{done}</Feedback>}
       {temporary && <TemporaryPassword password={temporary.password} email={temporary.email} />}
@@ -238,7 +238,7 @@ function HrForm({ sheet, options }: { sheet: HrSheet | null; options: HrOptions 
                 </AdminField>
               </div>
             )}
-            <p className="text-xs text-[#52525b]">Les numéros CNI, IPRES et CSS sont chiffrés dans la base et n’apparaissent jamais dans le journal d’audit.</p>
+            <p className="text-xs text-erp-muted">Les numéros CNI, IPRES et CSS sont chiffrés dans la base et n’apparaissent jamais dans le journal d’audit.</p>
           </Card>
 
           {!sheet && (
@@ -247,15 +247,15 @@ function HrForm({ sheet, options }: { sheet: HrSheet | null; options: HrOptions 
                 <legend className="sr-only">Métier</legend>
                 <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
                   {JOBS.map((j) => (
-                    <label key={j.value} className={cn('flex cursor-pointer flex-col gap-0.5 rounded-xl border p-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold',
-                      form.job === j.value ? 'border-2 border-ink bg-[#fafafa] font-bold' : 'border-[#d4d4d8]')}>
+                    <label key={j.value} className={cn('flex cursor-pointer flex-col gap-0.5 rounded-xl border p-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-text',
+                      form.job === j.value ? 'border-2 border-ink bg-erp-tint font-bold' : 'border-erp-line-strong')}>
                       <input type="radio" name={`${p}-job`} value={j.value} checked={form.job === j.value} onChange={() => setForm((f) => applyJob(f, j.value))} className="sr-only" />
-                      {j.label}<span className="text-xs font-normal text-[#52525b]">{j.hint}</span>
+                      {j.label}<span className="text-xs font-normal text-erp-muted">{j.hint}</span>
                     </label>
                   ))}
                 </div>
               </fieldset>
-              <p className="text-[13px] text-[#52525b]">Le métier remplit le poste du contrat et propose le bon accès à l’ERP. « Autre métier » : tapez le poste (ex. « Community manager ») et choisissez l’accès à la main.</p>
+              <p className="text-[13px] text-erp-muted">Le métier remplit le poste du contrat et propose le bon accès à l’ERP. « Autre métier » : tapez le poste (ex. « Community manager ») et choisissez l’accès à la main.</p>
             </Card>
           )}
 
@@ -264,10 +264,10 @@ function HrForm({ sheet, options }: { sheet: HrSheet | null; options: HrOptions 
               <legend className="sr-only">Type de contrat</legend>
               <div className="grid grid-cols-2 gap-2.5 md:grid-cols-5">
                 {CONTRACT_TYPES.map((t) => (
-                  <label key={t.value} className={cn('flex cursor-pointer flex-col items-center rounded-xl border p-3 text-center text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold',
-                    form.type === t.value ? 'border-2 border-ink bg-[#fafafa] font-bold' : 'border-[#d4d4d8]')}>
+                  <label key={t.value} className={cn('flex cursor-pointer flex-col items-center rounded-xl border p-3 text-center text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-text',
+                    form.type === t.value ? 'border-2 border-ink bg-erp-tint font-bold' : 'border-erp-line-strong')}>
                     <input type="radio" name={`${p}-type`} value={t.value} checked={form.type === t.value} onChange={set('type')} className="sr-only" />
-                    {t.label}<span className="text-xs font-normal text-[#52525b]">{t.hint}</span>
+                    {t.label}<span className="text-xs font-normal text-erp-muted">{t.hint}</span>
                   </label>
                 ))}
               </div>
@@ -281,7 +281,7 @@ function HrForm({ sheet, options }: { sheet: HrSheet | null; options: HrOptions 
               {type !== 'prestataire' && field('work_days', 'Jours de travail')}
               {field('signed_on', 'Signé le', { type: 'date' })}
             </div>
-            <p className="text-[13px] text-[#52525b]">
+            <p className="text-[13px] text-erp-muted">
               {type === 'cdd' ? 'CDD : 2 ans au plus, un seul renouvellement, 4 ans de CDD au total chez Dabo Hair ; l’ERP prévient 30 jours avant la fin. Au-delà, le contrat devient un CDI (Code du travail 2026, art. 100 et 101).'
                 : type === 'prestataire' ? 'Prestataire : il organise lui-même son travail et peut avoir d’autres clients. S’il a des horaires imposés et des ordres comme une salariée, c’est en réalité un contrat de travail.'
                   : 'Les durées légales (essai, préavis, congés) sont à confirmer avec un comptable ou l’inspection du travail.'}
@@ -299,15 +299,15 @@ function HrForm({ sheet, options }: { sheet: HrSheet | null; options: HrOptions 
               </AdminField>
             </div>
             {contract && contract.commission_rate > 0 && <Commission contract={contract} base={contract.base_salary} />}
-            {type !== 'prestataire' && <p className="text-[13px] text-[#52525b]">Le salaire ne peut pas être inférieur au SMIG (environ 64 223 F CFA par mois pour 173,33 heures, décret de 2023 ; à vérifier).</p>}
+            {type !== 'prestataire' && <p className="text-[13px] text-erp-muted">Le salaire ne peut pas être inférieur au SMIG (environ 64 223 F CFA par mois pour 173,33 heures, décret de 2023 ; à vérifier).</p>}
           </Card>
 
           {!sheet && (
             <Card title="5. L’accès à l’ERP">
-              {form.job === 'delivery' ? <p className="text-sm text-[#52525b]">Livreur prestataire : pas de compte dans l’ERP.</p> : (
+              {form.job === 'delivery' ? <p className="text-sm text-erp-muted">Livreur prestataire : pas de compte dans l’ERP.</p> : (
                 <>
                   <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
-                    <input type="checkbox" checked={form.create_account === '1'} onChange={(e) => setForm((f) => ({ ...f, create_account: e.target.checked ? '1' : '' }))} className="size-5 accent-[#18181b]" />
+                    <input type="checkbox" checked={form.create_account === '1'} onChange={(e) => setForm((f) => ({ ...f, create_account: e.target.checked ? '1' : '' }))} className="size-5 accent-ink" />
                     <span>Créer son compte ERP</span>
                   </label>
                   {account && (
@@ -321,7 +321,7 @@ function HrForm({ sheet, options }: { sheet: HrSheet | null; options: HrOptions 
                       </AdminField>
                     </div>
                   )}
-                  <p className="text-[13px] text-[#52525b]">
+                  <p className="text-[13px] text-erp-muted">
                     {account ? 'Un mot de passe provisoire est créé et affiché une seule fois après l’enregistrement ; il le change à sa première connexion. ' : ''}
                     {(form.job === 'hairdresser' || form.job === 'apprentice') ? 'Coiffeuse : sa fiche est aussi créée dans « Coiffeuses », masquée tant que vous ne l’activez pas.' : ''}
                   </p>
@@ -337,13 +337,13 @@ function HrForm({ sheet, options }: { sheet: HrSheet | null; options: HrOptions 
           {sheet && <Leaves sheet={sheet} disabled={ended} />}
           {sheet && (
             <Card title="Historique">
-              {sheet.history.length === 0 ? <p className="text-sm text-[#52525b]">Aucune modification.</p> : (
-                <ul className="flex flex-col gap-1.5 text-sm text-[#52525b]">
+              {sheet.history.length === 0 ? <p className="text-sm text-erp-muted">Aucune modification.</p> : (
+                <ul className="flex flex-col gap-1.5 text-sm text-erp-muted">
                   {sheet.history.map((h, i) => <li key={i}>{h.created_at ? shortDate(h.created_at.slice(0, 10)) : '—'} · {historyLine(h)} ({h.causer})</li>)}
                 </ul>
               )}
               {sheet.contracts.length > 1 && (
-                <p className="text-sm text-[#52525b]">Contrats successifs : {sheet.contracts.map((c) => `${TYPE_LABEL[c.type]} depuis le ${shortDate(c.starts_on)}${c.ended_on ? ` (fin ${shortDate(c.ended_on)})` : ''}`).join(' · ')}</p>
+                <p className="text-sm text-erp-muted">Contrats successifs : {sheet.contracts.map((c) => `${TYPE_LABEL[c.type]} depuis le ${shortDate(c.starts_on)}${c.ended_on ? ` (fin ${shortDate(c.ended_on)})` : ''}`).join(' · ')}</p>
               )}
               <Link to="/admin/audit" className="text-sm font-semibold text-gold-text underline">Tout est dans le Journal d’audit</Link>
             </Card>
@@ -351,7 +351,7 @@ function HrForm({ sheet, options }: { sheet: HrSheet | null; options: HrOptions 
           {!sheet && <AccessPreview role={account ? form.role : null} job={form.job} />}
           {!sheet && (
             <Card title="Avant de faire signer">
-              <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-[#52525b]">
+              <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-erp-muted">
                 <li>Un CDD doit être écrit ; il est à déposer à l’inspection du travail avant le début (à confirmer).</li>
                 <li>Déclarez la salariée à l’IPRES et à la Caisse de sécurité sociale.</li>
                 <li>Après l’enregistrement : « Télécharger le contrat », imprimez-le, faites signer en deux exemplaires, puis ajoutez le PDF signé.</li>
@@ -378,13 +378,13 @@ const ACCESS: Record<string, { sees: string[]; not: string[] }> = {
 function AccessPreview({ role, job }: { role: string | null; job: string }) {
   const access = role ? ACCESS[role] : null
   if (!access) {
-    return <Card title="L’accès à l’ERP"><p className="text-sm text-[#52525b]">{job === 'delivery' ? 'Livreur prestataire : aucun compte.' : 'Sans compte, cette personne n’a pas accès à l’ERP.'}</p></Card>
+    return <Card title="L’accès à l’ERP"><p className="text-sm text-erp-muted">{job === 'delivery' ? 'Livreur prestataire : aucun compte.' : 'Sans compte, cette personne n’a pas accès à l’ERP.'}</p></Card>
   }
   return (
     <Card title={`Ce que verra : ${ROLE_LABELS[role ?? ''] ?? role}`}>
-      <ul className="flex flex-col gap-1.5 text-sm">{access.sees.map((t) => <li key={t} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-[#166534]" aria-hidden="true" />{t}</li>)}</ul>
+      <ul className="flex flex-col gap-1.5 text-sm">{access.sees.map((t) => <li key={t} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-ok-strong" aria-hidden="true" />{t}</li>)}</ul>
       <p className="text-sm font-semibold">Ne verra pas</p>
-      <ul className="flex flex-col gap-1.5 text-sm text-[#52525b]">{access.not.map((t) => <li key={t} className="flex gap-2"><X className="mt-0.5 size-4 shrink-0 text-[#991b1b]" aria-hidden="true" />{t}</li>)}</ul>
+      <ul className="flex flex-col gap-1.5 text-sm text-erp-muted">{access.not.map((t) => <li key={t} className="flex gap-2"><X className="mt-0.5 size-4 shrink-0 text-bad-hover" aria-hidden="true" />{t}</li>)}</ul>
     </Card>
   )
 }
@@ -403,14 +403,14 @@ function TemporaryPassword({ password, email }: { password: string; email: strin
     }
   }
   return (
-    <div role="status" className="flex flex-col gap-2 rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-4 text-[#78350f]">
+    <div role="status" className="flex flex-col gap-2 rounded-2xl border border-warn-line bg-warn-tint p-4 text-warn">
       <strong>Compte ERP créé{email ? ` pour ${email}` : ''}</strong>
       <span className="text-sm">Mot de passe provisoire, à lui donner en main propre (il ne sera plus affiché) :</span>
       <span className="flex flex-wrap items-center gap-3">
         <code className="rounded-lg bg-white px-3 py-1.5 font-mono text-lg tracking-wider text-ink">{password}</code>
-        <Button type="button" variant="subtle" onClick={copy}><Copy aria-hidden="true" /> {copied === 'yes' ? 'Copié' : 'Copier'}</Button>
+        <Button type="button" variant="erpSubtle" onClick={copy}><Copy aria-hidden="true" /> {copied === 'yes' ? 'Copié' : 'Copier'}</Button>
       </span>
-      {copied === 'failed' && <span role="alert" className="text-sm font-semibold text-[#991b1b]">La copie automatique n’a pas marché : recopiez le mot de passe à la main.</span>}
+      {copied === 'failed' && <span role="alert" className="text-sm font-semibold text-bad-hover">La copie automatique n’a pas marché : recopiez le mot de passe à la main.</span>}
       <span className="text-sm">À sa première connexion, l’ERP lui demande de choisir son propre mot de passe.</span>
     </div>
   )
@@ -430,17 +430,17 @@ function DownloadButton({ url, fileName, onError, children }: { url: string; fil
       setBusy(false)
     }
   }
-  return <Button type="button" variant="subtle" onClick={click} disabled={busy}><Download aria-hidden="true" /> {busy ? 'Préparation…' : children}</Button>
+  return <Button type="button" variant="erpSubtle" onClick={click} disabled={busy}><Download aria-hidden="true" /> {busy ? 'Préparation…' : children}</Button>
 }
 
 function Commission({ contract, base }: { contract: HrContract; base: number | null }) {
   const c = contract.commission
   const month = new Date(`${c.month}-15T12:00:00`).toLocaleDateString('fr-FR', { month: 'long' })
-  if (!c.linked) return <p className="rounded-xl border border-[#e4e4e7] bg-[#fafafa] px-3.5 py-3 text-sm">Pour calculer la commission, reliez la fiche à sa fiche du planning (section 1).</p>
+  if (!c.linked) return <p className="rounded-xl border border-erp-line bg-erp-tint px-3.5 py-3 text-sm">Pour calculer la commission, reliez la fiche à sa fiche du planning (section 1).</p>
   return (
-    <div className="flex flex-wrap justify-between gap-2 rounded-xl border border-[#bbf7d0] bg-[#f0fdf4] px-3.5 py-3 text-sm">
+    <div className="flex flex-wrap justify-between gap-2 rounded-xl border border-ok-line bg-ok-tint px-3.5 py-3 text-sm">
       <span className="first-letter:uppercase">{month} : {base ? `${formatPrice(base)} + ` : ''}{c.rate.toLocaleString('fr-FR')} % de {formatPrice(c.revenue)} de prestations réalisées</span>
-      <strong className="text-[#166534]">{base ? `${formatPrice(base + c.commission)}` : `+ ${formatPrice(c.commission)}`}</strong>
+      <strong className="text-ok-strong">{base ? `${formatPrice(base + c.commission)}` : `+ ${formatPrice(c.commission)}`}</strong>
     </div>
   )
 }
@@ -475,23 +475,23 @@ function EndOfContract({ sheet, contract, onDone }: { sheet: HrSheet; contract: 
     setAction(null)
   }
 
-  const box = alert ? (alert.level === 'danger' ? 'border-[#fecaca] bg-[#fef2f2]' : 'border-[#fde68a] bg-[#fffbeb]') : 'border-[#e4e4e7] bg-white'
+  const box = alert ? (alert.level === 'danger' ? 'border-bad-line bg-bad-tint' : 'border-warn-line bg-warn-tint') : 'border-erp-line bg-white'
   return (
     <section aria-labelledby={`${p}-t`} className={cn('flex flex-col gap-2.5 rounded-2xl border p-[18px]', box)}>
-      <h2 id={`${p}-t`} className={cn('text-base font-semibold', alert && (alert.level === 'danger' ? 'text-[#991b1b]' : 'text-[#78350f]'))}>{alert ? alert.title : fixed ? `Fin prévue le ${longDate(contract.ends_on)}` : 'Fin du contrat'}</h2>
+      <h2 id={`${p}-t`} className={cn('text-base font-semibold', alert && (alert.level === 'danger' ? 'text-bad-hover' : 'text-warn'))}>{alert ? alert.title : fixed ? `Fin prévue le ${longDate(contract.ends_on)}` : 'Fin du contrat'}</h2>
       {fixed && <span className="text-sm">Que faire au {longDate(contract.ends_on)} ?</span>}
-      {fixed && <Button type="button" variant="dark" onClick={() => open('cdi')} aria-expanded={action === 'cdi'}>Passer en CDI</Button>}
-      {contract.can_renew && <Button type="button" variant="subtle" onClick={() => open('renew')} aria-expanded={action === 'renew'}>Renouveler le CDD (1 fois)</Button>}
+      {fixed && <Button type="button" variant="erpPrimary" onClick={() => open('cdi')} aria-expanded={action === 'cdi'}>Passer en CDI</Button>}
+      {contract.can_renew && <Button type="button" variant="erpSubtle" onClick={() => open('renew')} aria-expanded={action === 'renew'}>Renouveler le CDD (1 fois)</Button>}
       {contract.type === 'cdd' && !contract.can_renew && <p className="text-[13px]">Déjà renouvelé une fois : la loi n’autorise pas de second renouvellement.</p>}
-      <Button type="button" variant="subtle" className="text-[#991b1b]" onClick={() => open('end')} aria-expanded={action === 'end'}>Terminer le contrat</Button>
+      <Button type="button" variant="erpSubtle" className="text-bad-hover" onClick={() => open('end')} aria-expanded={action === 'end'}>Terminer le contrat</Button>
 
       {action && (
-        <form onSubmit={confirm} className="flex flex-col gap-2.5 rounded-xl border border-[#e4e4e7] bg-white p-3.5">
+        <form onSubmit={confirm} className="flex flex-col gap-2.5 rounded-xl border border-erp-line bg-white p-3.5">
           <AdminField htmlFor={`${p}-d`} label={action === 'renew' ? 'Nouvelle date de fin' : action === 'cdi' ? 'Le CDI commence le' : 'Dernier jour travaillé'}>
             <AdminInput id={`${p}-d`} type="date" required value={date} onChange={(e) => setDate(e.target.value)} max={action === 'renew' ? contract.renew_max ?? undefined : undefined} />
           </AdminField>
-          {action === 'renew' && contract.renew_max && <p className="text-[13px] text-[#52525b]">Au plus tard le {longDate(contract.renew_max)} (4 ans de CDD au total).</p>}
-          {action === 'cdi' && <p className="text-[13px] text-[#52525b]">Mêmes poste, salaire et commission. Le CDD se termine la veille ; pas d’indemnité de fin de CDD quand un CDI suit (à confirmer).</p>}
+          {action === 'renew' && contract.renew_max && <p className="text-[13px] text-erp-muted">Au plus tard le {longDate(contract.renew_max)} (4 ans de CDD au total).</p>}
+          {action === 'cdi' && <p className="text-[13px] text-erp-muted">Mêmes poste, salaire et commission. Le CDD se termine la veille ; pas d’indemnité de fin de CDD quand un CDI suit (à confirmer).</p>}
           {action === 'end' && (
             <>
               <AdminField htmlFor={`${p}-r`} label="Motif">
@@ -503,15 +503,15 @@ function EndOfContract({ sheet, contract, onDone }: { sheet: HrSheet; contract: 
                 <AdminInput id={`${p}-n`} value={note} maxLength={191} onChange={(e) => setNote(e.target.value)} />
               </AdminField>
               {contract.type === 'cdd' && contract.end_indemnity_estimate !== null && reason === 'end_of_term' && (
-                <p className="text-[13px] text-[#52525b]">Indemnité de fin de CDD à prévoir : environ {money(contract.end_indemnity_estimate)} (7 % du brut versé ; à vérifier sur les bulletins).</p>
+                <p className="text-[13px] text-erp-muted">Indemnité de fin de CDD à prévoir : environ {money(contract.end_indemnity_estimate)} (7 % du brut versé ; à vérifier sur les bulletins).</p>
               )}
-              {(reason === 'dismissed' || reason === 'trial') && <p className="text-[13px] font-medium text-[#991b1b]">Un licenciement suit une procédure (préavis, indemnité, lettre). Demandez conseil avant d’agir.</p>}
+              {(reason === 'dismissed' || reason === 'trial') && <p className="text-[13px] font-medium text-bad-hover">Un licenciement suit une procédure (préavis, indemnité, lettre). Demandez conseil avant d’agir.</p>}
             </>
           )}
           {error && <Feedback kind="error">{firstError(error)}</Feedback>}
           <div className="flex gap-2">
-            <Button type="submit" variant="dark" disabled={busy || !date}>{busy ? 'Enregistrement…' : 'Confirmer'}</Button>
-            <Button type="button" variant="subtle" onClick={() => setAction(null)}>Annuler</Button>
+            <Button type="submit" variant="erpPrimary" disabled={busy || !date}>{busy ? 'Enregistrement…' : 'Confirmer'}</Button>
+            <Button type="button" variant="erpSubtle" onClick={() => setAction(null)}>Annuler</Button>
           </div>
         </form>
       )}
@@ -528,15 +528,15 @@ function Documents({ sheet }: { sheet: HrSheet }) {
   const p = useId()
   return (
     <Card title="Documents">
-      {sheet.documents.length === 0 ? <p className="text-sm text-[#52525b]">Aucun document. Ajoutez le contrat signé et la pièce d’identité.</p> : (
+      {sheet.documents.length === 0 ? <p className="text-sm text-erp-muted">Aucun document. Ajoutez le contrat signé et la pièce d’identité.</p> : (
         <ul className="flex flex-col gap-2 text-sm">
           {sheet.documents.map((d) => (
-            <li key={d.id} className="flex items-center justify-between gap-2 rounded-[10px] border border-[#e4e4e7] px-3 py-2.5">
+            <li key={d.id} className="flex items-center justify-between gap-2 rounded-[10px] border border-erp-line px-3 py-2.5">
               <button type="button" onClick={() => { setDocError(null); downloadFile(hrDocumentUrl(d.id), d.name).catch((e) => setDocError(apiErrorMessage(e, 'Le fichier n’a pas pu être téléchargé.'))) }}
                 className="flex min-w-0 items-center gap-2 text-left underline-offset-2 hover:underline" aria-label={`Télécharger ${DOC_KIND[d.kind]} (${d.name})`}>
                 <FileText className="size-4 shrink-0" aria-hidden="true" /><span className="truncate">{DOC_KIND[d.kind]} · {d.created_at ? shortDate(d.created_at) : ''}</span>
               </button>
-              <button type="button" onClick={() => { if (window.confirm(`Retirer « ${d.name} » du dossier ?`)) remove.mutate(d.id) }} className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-[#f4f4f5]" aria-label={`Retirer ${DOC_KIND[d.kind]} (${d.name})`}>
+              <button type="button" onClick={() => { if (window.confirm(`Retirer « ${d.name} » du dossier ?`)) remove.mutate(d.id) }} className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-erp-soft" aria-label={`Retirer ${DOC_KIND[d.kind]} (${d.name})`}>
                 <Trash2 className="size-4" aria-hidden="true" />
               </button>
             </li>
@@ -549,14 +549,14 @@ function Documents({ sheet }: { sheet: HrSheet }) {
             {Object.entries(DOC_KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </AdminSelect>
         </AdminField>
-        <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] border-2 border-dashed border-[#a1a1aa] px-3 text-sm font-semibold text-[#52525b] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold">
+        <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] border-2 border-dashed border-erp-field px-3 text-sm font-semibold text-erp-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-text">
           {add.isPending ? 'Envoi…' : '+ Ajouter un document (PDF, JPG, PNG, 5 Mo)'}
           <input type="file" accept="application/pdf,image/jpeg,image/png" className="sr-only" disabled={add.isPending}
             onChange={(e) => { const file = e.target.files?.[0]; if (file) add.mutate({ file, kind }); e.target.value = '' }} />
         </label>
         {add.isError && <Feedback kind="error">{firstError(add.error)}</Feedback>}
         {docError && <Feedback kind="error">{docError}</Feedback>}
-        <p className="text-xs text-[#52525b]">Les fichiers sont gardés hors du site public : seule la propriétaire peut les ouvrir.</p>
+        <p className="text-xs text-erp-muted">Les fichiers sont gardés hors du site public : seule la propriétaire peut les ouvrir.</p>
       </div>
     </Card>
   )
@@ -579,11 +579,11 @@ function Leaves({ sheet, disabled }: { sheet: HrSheet; disabled: boolean }) {
     <Card title="Congés">
       {b && (
         <dl className="flex flex-col gap-1.5 text-sm">
-          <div className="flex justify-between"><dt className="text-[#52525b]">Acquis cette année ({b.per_month} j par mois)</dt><dd className="font-semibold">{b.acquired} jours</dd></div>
-          <div className="flex justify-between"><dt className="text-[#52525b]">Pris</dt><dd className="font-semibold">{b.taken.toLocaleString('fr-FR')} jour{b.taken > 1 ? 's' : ''}</dd></div>
+          <div className="flex justify-between"><dt className="text-erp-muted">Acquis cette année ({b.per_month} j par mois)</dt><dd className="font-semibold">{b.acquired} jours</dd></div>
+          <div className="flex justify-between"><dt className="text-erp-muted">Pris</dt><dd className="font-semibold">{b.taken.toLocaleString('fr-FR')} jour{b.taken > 1 ? 's' : ''}</dd></div>
         </dl>
       )}
-      {sheet.leaves.length > 0 && <ul className="text-sm text-[#52525b]">{sheet.leaves.slice(0, 4).map((l) => <li key={l.id}>{LEAVE_KIND[l.kind]} : {shortDate(l.starts_on)} → {shortDate(l.ends_on)} ({l.days.toLocaleString('fr-FR')} j)</li>)}</ul>}
+      {sheet.leaves.length > 0 && <ul className="text-sm text-erp-muted">{sheet.leaves.slice(0, 4).map((l) => <li key={l.id}>{LEAVE_KIND[l.kind]} : {shortDate(l.starts_on)} → {shortDate(l.ends_on)} ({l.days.toLocaleString('fr-FR')} j)</li>)}</ul>}
       {!disabled && !open && <button type="button" onClick={() => setOpen(true)} className="self-start text-sm font-semibold text-gold-text underline">Enregistrer un congé</button>}
       {open && (
         <form onSubmit={submit} className="flex flex-col gap-2.5">
@@ -597,11 +597,11 @@ function Leaves({ sheet, disabled }: { sheet: HrSheet; disabled: boolean }) {
             <AdminField htmlFor={`${p}-e`} label="Au"><AdminInput id={`${p}-e`} type="date" required value={v.ends_on} onChange={(e) => setV({ ...v, ends_on: e.target.value })} /></AdminField>
           </div>
           <AdminField htmlFor={`${p}-d`} label="Jours ouvrables"><AdminInput id={`${p}-d`} inputMode="decimal" required value={v.days} onChange={(e) => setV({ ...v, days: e.target.value })} /></AdminField>
-          {v.kind === 'maternity' && <p className="text-[13px] text-[#52525b]">Nouveau Code du travail : 18 semaines de congé de maternité (à confirmer dans le texte officiel).</p>}
+          {v.kind === 'maternity' && <p className="text-[13px] text-erp-muted">Nouveau Code du travail : 18 semaines de congé de maternité (à confirmer dans le texte officiel).</p>}
           {add.isError && <Feedback kind="error">{firstError(add.error)}</Feedback>}
           <div className="flex gap-2">
-            <Button type="submit" variant="dark" disabled={add.isPending}>Enregistrer</Button>
-            <Button type="button" variant="subtle" onClick={() => setOpen(false)}>Annuler</Button>
+            <Button type="submit" variant="erpPrimary" disabled={add.isPending}>Enregistrer</Button>
+            <Button type="button" variant="erpSubtle" onClick={() => setOpen(false)}>Annuler</Button>
           </div>
         </form>
       )}

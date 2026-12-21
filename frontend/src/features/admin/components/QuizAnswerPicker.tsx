@@ -25,23 +25,23 @@ export function QuizAnswerPicker({ productId, productName, rows, value, onChange
     const other = answer ? holder(answer) : null
     const checked = value.answer === answer
     return (
-      <label key={c.label} className={cn('flex min-h-11 cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold', checked ? 'border-2 border-ink bg-[#fafafa] font-semibold' : 'border-[#d4d4d8] font-medium')}>
+      <label key={c.label} className={cn('flex min-h-11 cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-text', checked ? 'border-2 border-ink bg-erp-tint font-semibold' : 'border-erp-line-strong font-medium')}>
         <input type="radio" name={name} checked={checked} onChange={() => onChange({ answer, replace: false })} className="mt-0.5 size-[18px] shrink-0 accent-ink" />
-        <span>{c.label}{other && <span className="ml-1.5 inline-block rounded-full bg-[#fff4d6] px-2 py-0.5 text-xs font-semibold text-gold-text">déjà : {other.name}</span>}</span>
+        <span>{c.label}{other && <span className="ml-1.5 inline-block rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-gold-text">déjà : {other.name}</span>}</span>
       </label>
     )
   }
   return (
     <fieldset className="flex flex-col gap-3">
       <legend className="sr-only">Réponse du questionnaire qui propose cette gamme</legend>
-      <p className="text-sm text-[#52525b]">À quelle réponse la cliente doit-elle tomber sur <strong className="text-ink">{productName || 'cette gamme'}</strong> ? Une réponse ne propose qu’une seule gamme.</p>
+      <p className="text-sm text-erp-muted">À quelle réponse la cliente doit-elle tomber sur <strong className="text-ink">{productName || 'cette gamme'}</strong> ? Une réponse ne propose qu’une seule gamme.</p>
       {option({ label: 'Aucune : cette gamme n’est pas proposée par le questionnaire', answer: null })}
-      <span className="mt-1 text-xs font-bold tracking-[0.08em] text-[#52525b] uppercase">1. C’est pour qui ?</span>
+      <span className="mt-1 text-xs font-bold tracking-[0.08em] text-erp-muted uppercase">1. C’est pour qui ?</span>
       <div className="grid gap-2.5 sm:grid-cols-2">{quiz.who.filter((c) => c.answer).map(option)}</div>
-      <span className="mt-1 text-xs font-bold tracking-[0.08em] text-[#52525b] uppercase">2. Pour moi : ce que vous voulez</span>
+      <span className="mt-1 text-xs font-bold tracking-[0.08em] text-erp-muted uppercase">2. Pour moi : ce que vous voulez</span>
       <div className="grid gap-2.5 sm:grid-cols-2">{quiz.goal.map(option)}</div>
       {taken && value.answer && (
-        <div className="flex flex-col gap-2 rounded-xl border border-[#fde68a] bg-[#fffbeb] p-3.5 text-sm text-[#78350f]">
+        <div className="flex flex-col gap-2 rounded-xl border border-warn-line bg-warn-tint p-3.5 text-sm text-warn">
           <span>« {rows?.find((r) => r.answer === value.answer)?.label} » propose déjà <strong>{taken.name}</strong>. Si vous confirmez, elle proposera <strong>{productName || 'cette gamme'}</strong> à la place.</span>
           <label className="flex items-center gap-2.5 font-semibold">
             <input type="checkbox" checked={value.replace} onChange={(e) => onChange({ ...value, replace: e.target.checked })} className="size-[18px] shrink-0 accent-ink" />
@@ -49,14 +49,14 @@ export function QuizAnswerPicker({ productId, productName, rows, value, onChange
           </label>
         </div>
       )}
-      <p className="text-[13px] text-[#52525b]">Une gamme en rupture ou en brouillon n’est jamais proposée : sa réponse disparaît du questionnaire jusqu’au retour du stock.</p>
+      <p className="text-[13px] text-erp-muted">Une gamme en rupture ou en brouillon n’est jamais proposée : sa réponse disparaît du questionnaire jusqu’au retour du stock.</p>
     </fieldset>
   )
 }
 
 /** Le questionnaire aujourd'hui, avec la réponse en cours de choix pour cette gamme */
 export function QuizOverview({ rows, productId, productName, answer }: { rows: QuizRow[] | undefined; productId?: number; productName: string; answer: string | null }) {
-  if (!rows) return <p className="text-sm text-[#52525b]">Chargement…</p>
+  if (!rows) return <p className="text-sm text-erp-muted">Chargement…</p>
   // Ce que montrera le questionnaire APRÈS l'enregistrement de cette fiche (aperçu du choix en cours)
   const view = rows.map((r) => {
     if (r.answer === answer) return { ...r, name: `${productName || 'Cette gamme'} (cette gamme)`, visible: null as boolean | null }
@@ -66,12 +66,12 @@ export function QuizOverview({ rows, productId, productName, answer }: { rows: Q
   const visible = view.filter((r) => r.visible).length
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-[13px] text-[#52525b]">En vert, les réponses vues par les clientes ; en gris, masquées (pas de gamme, rupture ou brouillon).</p>
+      <p className="text-[13px] text-erp-muted">En vert, les réponses vues par les clientes ; en gris, masquées (pas de gamme, rupture ou brouillon).</p>
       <ul className="flex flex-col">
         {view.map((r) => (
-          <li key={r.answer} className="flex justify-between gap-2 border-b border-[#f4f4f5] py-1.5 text-[13px]">
+          <li key={r.answer} className="flex justify-between gap-2 border-b border-erp-soft py-1.5 text-[13px]">
             <span>{r.label}</span>
-            <span className={cn('text-right font-semibold', r.visible ? 'text-[#166534]' : r.visible === null ? 'text-ink' : 'text-[#71717a]')}>{r.name}</span>
+            <span className={cn('text-right font-semibold', r.visible ? 'text-ok-strong' : r.visible === null ? 'text-ink' : 'text-erp-subtle')}>{r.name}</span>
           </li>
         ))}
       </ul>

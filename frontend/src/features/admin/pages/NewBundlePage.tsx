@@ -113,13 +113,13 @@ export function NewBundlePage() {
   return (
     <>
       <Seo title="ERP — Nouvelle gamme" />
-      <nav aria-label="Fil d'Ariane" className="text-sm text-[#52525b]"><Link to="/admin/produits" className="underline">Produits et stock</Link> / Nouvelle gamme</nav>
+      <nav aria-label="Fil d'Ariane" className="text-sm text-erp-muted"><Link to="/admin/produits" className="underline">Produits et stock</Link> / Nouvelle gamme</nav>
       <PageHeader
         title="Nouvelle gamme"
         subtitle="Une gamme regroupe plusieurs produits vendus ensemble, à un prix unique."
         actions={<>
-          <Button type="submit" form="new-bundle" variant="subtle" disabled={!ready || saving !== null}>{saving === 'draft' ? 'Enregistrement…' : 'Enregistrer en brouillon'}</Button>
-          <Button type="button" variant="dark" disabled={!canPublish || saving !== null} onClick={() => void save(true)}>{saving === 'publish' ? 'Publication…' : 'Publier la gamme'}</Button>
+          <Button type="submit" form="new-bundle" variant="erpSubtle" disabled={!ready || saving !== null}>{saving === 'draft' ? 'Enregistrement…' : 'Enregistrer en brouillon'}</Button>
+          <Button type="button" variant="erpPrimary" disabled={!canPublish || saving !== null} onClick={() => void save(true)}>{saving === 'publish' ? 'Publication…' : 'Publier la gamme'}</Button>
         </>}
       />
       {error && <Feedback kind="error">{error}</Feedback>}
@@ -147,9 +147,9 @@ export function NewBundlePage() {
                     <td>{label(c.product)}</td>
                     <td><AdminInput aria-label={`Quantité de ${label(c.product)}`} type="number" min={1} max={20} value={c.quantity} onChange={(e) => setQty(c.productId, Number(e.target.value))} className="w-20" /></td>
                     <td>{formatPrice(c.product.price)}</td>
-                    <td>{c.product.cost_price !== null ? formatPrice(Math.round(c.product.cost_price)) : <span className="text-[#b45309]">inconnu</span>}</td>
-                    <td className={sum.limiting.includes(label(c.product)) ? 'font-semibold text-[#b45309]' : ''}>{c.product.stock_quantity}</td>
-                    <td><button type="button" onClick={() => removeLine(c.productId)} aria-label={`Retirer ${label(c.product)}`} className="grid size-9 place-items-center rounded-full text-[#52525b] hover:bg-[#f4f4f5]"><X className="size-4" aria-hidden="true" /></button></td>
+                    <td>{c.product.cost_price !== null ? formatPrice(Math.round(c.product.cost_price)) : <span className="text-warn-strong">inconnu</span>}</td>
+                    <td className={sum.limiting.includes(label(c.product)) ? 'font-semibold text-warn-strong' : ''}>{c.product.stock_quantity}</td>
+                    <td><button type="button" onClick={() => removeLine(c.productId)} aria-label={`Retirer ${label(c.product)}`} className="grid size-9 place-items-center rounded-full text-erp-muted hover:bg-erp-soft"><X className="size-4" aria-hidden="true" /></button></td>
                   </tr>
                 ))}
               </Table>
@@ -164,17 +164,17 @@ export function NewBundlePage() {
                 </AdminField>
               </div>
               <div className="w-28"><AdminField label="Quantité" htmlFor="nb-qty"><AdminInput id="nb-qty" type="number" min={1} max={20} value={pickQty} onChange={(e) => setPickQty(e.target.value)} /></AdminField></div>
-              <Button type="button" variant="subtle" disabled={!pick} onClick={addLine}>Ajouter</Button>
+              <Button type="button" variant="erpSubtle" disabled={!pick} onClick={addLine}>Ajouter</Button>
             </div>
-            {chosen.length < 2 && <p className="text-sm text-[#52525b]">Une gamme contient au moins 2 produits.</p>}
+            {chosen.length < 2 && <p className="text-sm text-erp-muted">Une gamme contient au moins 2 produits.</p>}
             {chosen.length > 0 && (
-              <p className="text-sm text-[#52525b]">
+              <p className="text-sm text-erp-muted">
                 Acheter ces produits un par un : <strong className="text-ink">{formatPrice(sum.separate)}</strong>
                 {sum.cost !== null && <> · coût de revient total : <strong className="text-ink">{formatPrice(sum.cost)}</strong></>}
               </p>
             )}
             {sum.unknownCost.length > 0 && (
-              <p className="rounded-xl border border-[#fde68a] bg-[#fffbeb] p-3 text-sm text-[#78350f]">
+              <p className="rounded-xl border border-warn-line bg-warn-tint p-3 text-sm text-warn">
                 Coût inconnu pour {sum.unknownCost.join(', ')} : la marge ne peut pas être calculée. Saisissez un lot de fabrication ou une réception d’achat pour ces produits.
               </p>
             )}
@@ -185,7 +185,7 @@ export function NewBundlePage() {
               <div className="flex flex-col gap-1.5">
                 <AdminField label="Prix de la gamme (F CFA)" htmlFor="nb-price"><AdminInput id="nb-price" type="number" min={0} step={100} value={price} onChange={(e) => setPrice(e.target.value)} required /></AdminField>
                 {price !== '' && chosen.length > 0 && (
-                  <p aria-live="polite" className={`text-sm ${sum.saving > 0 ? 'text-[#166534]' : 'text-[#b45309]'}`}>
+                  <p aria-live="polite" className={`text-sm ${sum.saving > 0 ? 'text-ok-strong' : 'text-warn-strong'}`}>
                     {sum.saving > 0 ? `La cliente économise ${formatPrice(sum.saving)} (${sum.savingRate.toLocaleString('fr-FR')} %) par rapport aux produits seuls` : 'La gamme n’est pas moins chère que les produits seuls'}
                   </p>
                 )}
@@ -200,11 +200,11 @@ export function NewBundlePage() {
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="flex flex-col gap-1.5">
                   <AdminField label="Prix membre (F CFA)" htmlFor="nb-member"><AdminInput id="nb-member" type="number" min={0} step={100} value={memberPrice} onChange={(e) => setMemberPrice(e.target.value)} aria-invalid={memberN !== null && memberN >= priceN} /></AdminField>
-                  {memberN !== null && memberN >= priceN && <p className="text-sm text-[#b91c1c]">Doit être inférieur au prix de la gamme.</p>}
+                  {memberN !== null && memberN >= priceN && <p className="text-sm text-bad-strong">Doit être inférieur au prix de la gamme.</p>}
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <AdminField label="Nombre de gammes au prix membre" htmlFor="nb-limit"><AdminInput id="nb-limit" type="number" min={1} value={memberLimit} onChange={(e) => setMemberLimit(e.target.value)} /></AdminField>
-                  <p className="text-xs text-[#52525b]">Une par compte</p>
+                  <p className="text-xs text-erp-muted">Une par compte</p>
                 </div>
                 <MarginBox label="Marge au prix membre" margin={memberN !== null ? sum.memberMargin : null} />
               </div>
@@ -225,11 +225,11 @@ export function NewBundlePage() {
             <QuizOverview rows={quizRows.data} productName={name.trim()} answer={quizValue.answer} />
           </Card>
           <Card title="Combien je peux en vendre">
-            {chosen.length < 2 ? <p className="text-sm text-[#52525b]">Ajoutez au moins 2 produits.</p> : (
+            {chosen.length < 2 ? <p className="text-sm text-erp-muted">Ajoutez au moins 2 produits.</p> : (
               <>
-                <p className="text-4xl font-bold leading-none text-ink">{sum.possible} <span className="text-[15px] font-medium text-[#52525b]">gamme{sum.possible > 1 ? 's' : ''} possible{sum.possible > 1 ? 's' : ''} aujourd’hui</span></p>
+                <p className="text-4xl font-bold leading-none text-ink">{sum.possible} <span className="text-[15px] font-medium text-erp-muted">gamme{sum.possible > 1 ? 's' : ''} possible{sum.possible > 1 ? 's' : ''} aujourd’hui</span></p>
                 {sum.limiting.length > 0 && (
-                  <div className="rounded-xl border border-[#fde68a] bg-[#fffbeb] p-3 text-sm leading-relaxed text-[#78350f]">
+                  <div className="rounded-xl border border-warn-line bg-warn-tint p-3 text-sm leading-relaxed text-warn">
                     Limité par <strong>{sum.limiting.join(' et ')}</strong>.
                     {sum.shortfalls.length > 0 && <>
                       {' '}Pour {target} gammes, il faut encore :
@@ -238,7 +238,7 @@ export function NewBundlePage() {
                     <Link to="/admin/fabrication" className="font-semibold underline">Aller à Fabrication</Link>
                   </div>
                 )}
-                <p className="text-sm text-[#52525b]">Le stock de la gamme n’existe pas à part : chaque gamme vendue retire ses produits. Il se recalcule tout seul.</p>
+                <p className="text-sm text-erp-muted">Le stock de la gamme n’existe pas à part : chaque gamme vendue retire ses produits. Il se recalcule tout seul.</p>
               </>
             )}
           </Card>
@@ -251,8 +251,8 @@ export function NewBundlePage() {
                 category: { id: 0, name: 'Gammes', slug: '' }, image_url: photos[0]?.url ?? null,
               }} />
             </div>
-            {memberN !== null && <p className="text-sm text-[#52525b]">Pour les membres connectées : <strong className="text-ink">{formatPrice(memberN)}</strong></p>}
-            <p className="rounded-xl border border-[#f5d58a] bg-[#fff8e6] p-3 text-sm text-gold-text">
+            {memberN !== null && <p className="text-sm text-erp-muted">Pour les membres connectées : <strong className="text-ink">{formatPrice(memberN)}</strong></p>}
+            <p className="rounded-xl border border-warn-line bg-warn-soft p-3 text-sm text-gold-text">
               « Publier la gamme » reste grisé tant qu’il manque une photo. En brouillon, la gamme est invisible sur le site. Une fois vendue, sa composition ne change plus : pour la modifier, créez une nouvelle gamme.
             </p>
           </Card>
@@ -264,9 +264,9 @@ export function NewBundlePage() {
 
 function MarginBox({ label, margin }: { label: string; margin: { amount: number; rate: number; loss: boolean } | null }) {
   return (
-    <div aria-live="polite" className={`flex flex-col justify-center gap-1 rounded-xl border p-3 text-sm ${margin?.loss ? 'border-[#fca5a5] bg-[#fef2f2]' : 'border-[#bbf7d0] bg-[#f0fdf4]'}`}>
-      <span className="text-[#52525b]">{label}</span>
-      <strong className={`text-lg ${margin?.loss ? 'text-[#b91c1c]' : 'text-[#166534]'}`}>
+    <div aria-live="polite" className={`flex flex-col justify-center gap-1 rounded-xl border p-3 text-sm ${margin?.loss ? 'border-bad-line bg-bad-tint' : 'border-ok-line bg-ok-tint'}`}>
+      <span className="text-erp-muted">{label}</span>
+      <strong className={`text-lg ${margin?.loss ? 'text-bad-strong' : 'text-ok-strong'}`}>
         {margin ? `${margin.loss ? '−' : ''}${formatPrice(Math.abs(margin.amount))} · ${margin.rate.toLocaleString('fr-FR')} %` : '—'}
       </strong>
     </div>

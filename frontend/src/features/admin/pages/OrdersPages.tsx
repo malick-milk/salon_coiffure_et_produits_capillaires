@@ -68,16 +68,16 @@ export function OrdersPage() {
               <option value="">Tous</option><option value="unpaid">À encaisser</option><option value="paid">Payée</option>
             </AdminSelect>
           </AdminField>
-          <Button type="submit" variant="dark" size="sm">Filtrer</Button>
+          <Button type="submit" variant="erpPrimary" size="sm">Filtrer</Button>
         </form>
         {orders.isError ? <QueryError message={apiErrorMessage(orders.error)} onRetry={() => orders.refetch()} />
-          : orders.isPending ? <Skeleton className="h-60 bg-[#e4e4e7]" /> : (
+          : orders.isPending ? <Skeleton className="h-60 bg-erp-line" /> : (
             <Table head={['Référence', 'Date', 'Client', 'Mode', 'Articles', 'Statut', 'Paiement', 'Total']} minWidth={860}>
               {orders.data.data.map((o) => (
                 <tr key={o.reference}>
                   <td><Link to={`/admin/commandes/${o.reference}`} className="font-semibold underline-offset-4 hover:underline">{o.reference}</Link></td>
                   <td className="whitespace-nowrap">{dateTime(o.placed_at)}</td>
-                  <td>{o.customer_name}{o.customer_type === 'reseller' && <span className="ml-1.5 rounded-full bg-[#f4f4f5] px-2 py-0.5 text-xs">revendeur</span>}<br /><span className="text-xs text-[#52525b]">{o.customer_phone}</span></td>
+                  <td>{o.customer_name}{o.customer_type === 'reseller' && <span className="ml-1.5 rounded-full bg-erp-soft px-2 py-0.5 text-xs">revendeur</span>}<br /><span className="text-xs text-erp-muted">{o.customer_phone}</span></td>
                   <td>{fulfillmentLabel(o.fulfillment_method)}</td>
                   <td>{o.items_count}</td>
                   <td><StatusBadge kind="order" status={o.status} /></td>
@@ -89,9 +89,9 @@ export function OrdersPage() {
           )}
         {orders.data && orders.data.meta.last_page > 1 && (
           <nav aria-label="Pagination" className="flex items-center justify-end gap-3 text-sm">
-            <Button variant="subtle" size="sm" disabled={filters.page <= 1} onClick={() => update('page', String(filters.page - 1))}>Précédent</Button>
+            <Button variant="erpSubtle" size="sm" disabled={filters.page <= 1} onClick={() => update('page', String(filters.page - 1))}>Précédent</Button>
             Page {orders.data.meta.current_page} / {orders.data.meta.last_page}
-            <Button variant="subtle" size="sm" disabled={filters.page >= orders.data.meta.last_page} onClick={() => update('page', String(filters.page + 1))}>Suivant</Button>
+            <Button variant="erpSubtle" size="sm" disabled={filters.page >= orders.data.meta.last_page} onClick={() => update('page', String(filters.page + 1))}>Suivant</Button>
           </nav>
         )}
       </Card>
@@ -113,7 +113,7 @@ export function OrderDetailPage() {
   const [notice, setNotice] = useState<string | null>(null)
 
   if (order.isError) return <QueryError message={apiErrorMessage(order.error)} onRetry={() => order.refetch()} />
-  if (order.isPending) return <Skeleton className="h-96 bg-[#e4e4e7]" />
+  if (order.isPending) return <Skeleton className="h-96 bg-erp-line" />
   const o = order.data
   const forward = o.allowed_transitions.filter((s) => s !== 'cancelled')
   const canCancel = o.allowed_transitions.includes('cancelled') && o.payment_status !== 'paid'
@@ -127,7 +127,7 @@ export function OrderDetailPage() {
   return (
     <>
       <Seo title={`ERP — ${o.reference}`} />
-      <Link to="/admin/commandes" className="inline-flex w-fit items-center gap-1 text-sm text-[#52525b] hover:underline"><ChevronLeft className="size-4" aria-hidden="true" />Commandes</Link>
+      <Link to="/admin/commandes" className="inline-flex w-fit items-center gap-1 text-sm text-erp-muted hover:underline"><ChevronLeft className="size-4" aria-hidden="true" />Commandes</Link>
       <PageHeader
         title={o.reference}
         subtitle={`Passée le ${dateTime(o.placed_at)} · ${o.channel === 'store' ? 'en boutique' : 'en ligne'}`}
@@ -142,9 +142,9 @@ export function OrderDetailPage() {
             {o.items.map((l, i) => <tr key={i}><td>{l.product_name}</td><td className="whitespace-nowrap">{formatPrice(l.unit_price)}</td><td>{l.quantity}</td><td className="font-semibold whitespace-nowrap">{formatPrice(l.line_total)}</td></tr>)}
           </Table>
           <dl className="ml-auto flex w-full max-w-xs flex-col gap-1.5 text-sm">
-            <div className="flex justify-between"><dt className="text-[#52525b]">Sous-total</dt><dd>{formatPrice(o.subtotal)}</dd></div>
-            <div className="flex justify-between"><dt className="text-[#52525b]">Livraison</dt><dd>{o.shipping_fee ? formatPrice(o.shipping_fee) : 'Gratuite'}</dd></div>
-            <div className="flex justify-between border-t border-[#e4e4e7] pt-2 text-base font-semibold"><dt>Total</dt><dd>{formatPrice(o.total)}</dd></div>
+            <div className="flex justify-between"><dt className="text-erp-muted">Sous-total</dt><dd>{formatPrice(o.subtotal)}</dd></div>
+            <div className="flex justify-between"><dt className="text-erp-muted">Livraison</dt><dd>{o.shipping_fee ? formatPrice(o.shipping_fee) : 'Gratuite'}</dd></div>
+            <div className="flex justify-between border-t border-erp-line pt-2 text-base font-semibold"><dt>Total</dt><dd>{formatPrice(o.total)}</dd></div>
           </dl>
         </Card>
 
@@ -157,21 +157,21 @@ export function OrderDetailPage() {
               {o.picked_up_at && <><br />Remise confirmée par le partenaire le {dateTime(o.picked_up_at)}</>}
               {o.shipping_address && <><br />{[o.shipping_address.address_line, o.shipping_address.district, o.shipping_address.city].filter(Boolean).join(', ')}{o.shipping_address.landmark && <><br />Repère : {o.shipping_address.landmark}</>}</>}
             </p>
-            {o.customer_notes && <p className="rounded-lg bg-[#f4f4f5] p-3 text-sm">« {o.customer_notes} »</p>}
-            {o.cancellation_reason && <p className="text-sm text-[#7f1d1d]">Motif d’annulation : {o.cancellation_reason}</p>}
+            {o.customer_notes && <p className="rounded-lg bg-erp-soft p-3 text-sm">« {o.customer_notes} »</p>}
+            {o.cancellation_reason && <p className="text-sm text-bad">Motif d’annulation : {o.cancellation_reason}</p>}
           </Card>
 
           {canManage && (forward.length > 0 || canCancel) && (
             <Card title="Faire avancer la commande">
               <div className="flex flex-wrap gap-2">
-                {forward.map((s) => <Button key={s} variant="dark" size="sm" disabled={changeStatus.isPending} onClick={() => go(s)}>{ACTION_LABELS[s]}</Button>)}
-                {canCancel && !askCancel && <Button variant="subtle" size="sm" onClick={() => setAskCancel(true)}>Annuler…</Button>}
+                {forward.map((s) => <Button key={s} variant="erpDark" size="sm" disabled={changeStatus.isPending} onClick={() => go(s)}>{ACTION_LABELS[s]}</Button>)}
+                {canCancel && !askCancel && <Button variant="erpSubtle" size="sm" onClick={() => setAskCancel(true)}>Annuler…</Button>}
               </div>
               {askCancel && (
                 <form className="flex flex-col gap-2.5" onSubmit={(e) => { e.preventDefault(); go('cancelled', cancelReason) }}>
                   <AdminField label="Motif de l’annulation (obligatoire)" htmlFor="cancel-reason"><AdminInput id="cancel-reason" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} required minLength={3} /></AdminField>
-                  <p className="text-xs text-[#52525b]">Les produits seront remis en stock.</p>
-                  <div className="flex gap-2"><Button type="submit" variant="danger" size="sm" disabled={changeStatus.isPending}>Confirmer l’annulation</Button><Button type="button" variant="subtle" size="sm" onClick={() => setAskCancel(false)}>Retour</Button></div>
+                  <p className="text-xs text-erp-muted">Les produits seront remis en stock.</p>
+                  <div className="flex gap-2"><Button type="submit" variant="danger" size="sm" disabled={changeStatus.isPending}>Confirmer l’annulation</Button><Button type="button" variant="erpSubtle" size="sm" onClick={() => setAskCancel(false)}>Retour</Button></div>
                 </form>
               )}
             </Card>
@@ -187,12 +187,12 @@ export function OrderDetailPage() {
                   </AdminSelect>
                 </AdminField>
                 {method !== 'cash' && <AdminField label="Référence de transaction (facultatif)" htmlFor="pay-ref"><AdminInput id="pay-ref" value={providerRef} onChange={(e) => setProviderRef(e.target.value)} /></AdminField>}
-                <Button type="submit" variant="dark" size="sm" disabled={recordPayment.isPending}>Encaisser {formatPrice(o.total)}</Button>
-                <p className="text-xs text-[#52525b]">Le montant est celui de la commande : il ne peut pas être modifié.</p>
+                <Button type="submit" variant="erpPrimary" size="sm" disabled={recordPayment.isPending}>Encaisser {formatPrice(o.total)}</Button>
+                <p className="text-xs text-erp-muted">Le montant est celui de la commande : il ne peut pas être modifié.</p>
               </form>
             )}
             {o.invoice_number && canInvoice && (
-              <a href={invoicePdfUrl(o.invoice_number)} className="inline-flex w-fit items-center gap-2 rounded-full border border-[#d4d4d8] px-4 py-2 text-sm font-semibold hover:bg-[#f4f4f5]">
+              <a href={invoicePdfUrl(o.invoice_number)} className="inline-flex w-fit items-center gap-2 rounded-full border border-erp-line-strong px-4 py-2 text-sm font-semibold hover:bg-erp-soft">
                 <FileText className="size-4" aria-hidden="true" />Facture {o.invoice_number} (PDF)
               </a>
             )}

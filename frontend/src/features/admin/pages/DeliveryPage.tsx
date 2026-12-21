@@ -28,7 +28,7 @@ export function DeliveryPage() {
   // Le message vit ici : le formulaire est recréé après chaque enregistrement (clé), il ne doit pas l'emporter
   const [message, setMessage] = useState<Message>(null)
   if (delivery.isError) return <QueryError message={apiErrorMessage(delivery.error)} onRetry={() => delivery.refetch()} />
-  if (delivery.isPending) return <Skeleton className="h-96 bg-[#e4e4e7]" />
+  if (delivery.isPending) return <Skeleton className="h-96 bg-erp-line" />
   // key : après un enregistrement, le formulaire repart des valeurs du serveur
   return <DeliveryForm key={delivery.dataUpdatedAt} data={delivery.data} message={message} setMessage={setMessage} />
 }
@@ -87,7 +87,7 @@ function DeliveryForm({ data, message, setMessage }: { data: DeliveryOverview; m
       <PageHeader
         title="Livraison"
         subtitle="Les zones et leurs frais. Une commande déjà passée garde toujours les frais du jour où elle a été passée."
-        actions={canManage && <Button variant="dark" disabled={(!changed.length && !thresholdChanged) || !valid || saving} onClick={() => void save()}>{saving ? 'Enregistrement…' : 'Enregistrer les modifications'}</Button>}
+        actions={canManage && <Button variant="erpPrimary" disabled={(!changed.length && !thresholdChanged) || !valid || saving} onClick={() => void save()}>{saving ? 'Enregistrement…' : 'Enregistrer les modifications'}</Button>}
       />
       {message && <Feedback kind={message.kind}>{message.text}</Feedback>}
 
@@ -99,7 +99,7 @@ function DeliveryForm({ data, message, setMessage }: { data: DeliveryOverview; m
                 const d = drafts[z.id]!
                 return (
                   <tr key={z.id} className={cn(!d.active && 'opacity-70')}>
-                    <td><strong>{z.name}</strong>{!d.active && <><br /><span className="text-xs text-[#52525b]">cachée sur le site</span></>}</td>
+                    <td><strong>{z.name}</strong>{!d.active && <><br /><span className="text-xs text-erp-muted">cachée sur le site</span></>}</td>
                     <td><AdminInput aria-label={`Frais pour ${z.name}`} type="number" min={0} step={100} value={d.fee} disabled={!canManage} onChange={(e) => set(z.id, { fee: e.target.value })} className="w-28" /></td>
                     <td><AdminInput aria-label={`Délai pour ${z.name}`} value={d.delay} maxLength={40} placeholder="Ex. 24 h" disabled={!canManage} onChange={(e) => set(z.id, { delay: e.target.value })} className="w-40" /></td>
                     <td>{z.orders_30d ?? 0}</td>
@@ -121,7 +121,7 @@ function DeliveryForm({ data, message, setMessage }: { data: DeliveryOverview; m
                 <AdminField label="Nom (quartiers, villes)" htmlFor="dz-name"><AdminInput id="dz-name" value={newZone.name} maxLength={100} placeholder="Ex. Diamniadio" onChange={(e) => setNewZone({ ...newZone, name: e.target.value })} required /></AdminField>
                 <AdminField label="Frais (F CFA)" htmlFor="dz-fee"><AdminInput id="dz-fee" type="number" min={0} step={100} value={newZone.fee} onChange={(e) => setNewZone({ ...newZone, fee: e.target.value })} required /></AdminField>
                 <AdminField label="Délai annoncé" htmlFor="dz-delay"><AdminInput id="dz-delay" value={newZone.delay} maxLength={40} placeholder="Ex. 48 h" onChange={(e) => setNewZone({ ...newZone, delay: e.target.value })} /></AdminField>
-                <Button type="submit" variant="dark" disabled={newZone.name.trim().length < 2 || newZone.fee === '' || create.isPending}>Ajouter</Button>
+                <Button type="submit" variant="erpPrimary" disabled={newZone.name.trim().length < 2 || newZone.fee === '' || create.isPending}>Ajouter</Button>
               </form>
             </Card>
           )}
@@ -135,25 +135,25 @@ function DeliveryForm({ data, message, setMessage }: { data: DeliveryOverview; m
               {freeOn && <>
                 <label htmlFor="dz-threshold">à partir de</label>
                 <AdminInput id="dz-threshold" type="number" min={1000} step={1000} value={threshold} disabled={!canManage} onChange={(e) => setThreshold(e.target.value)} className="w-36" />
-                <span className="text-[#52525b]">F d’achats (hors livraison), dans toutes les zones</span>
+                <span className="text-erp-muted">F d’achats (hors livraison), dans toutes les zones</span>
               </>}
             </div>
-            {freeOn && Number(threshold) < 1000 && <p className="text-sm text-[#b91c1c]">Au moins 1 000 F.</p>}
-            <p className="text-sm text-[#52525b]">Sur le site : « Plus que 3 000 F pour la livraison offerte » dans le panier et à la commande. Le retrait au salon reste gratuit.</p>
+            {freeOn && Number(threshold) < 1000 && <p className="text-sm text-bad-strong">Au moins 1 000 F.</p>}
+            <p className="text-sm text-erp-muted">Sur le site : « Plus que 3 000 F pour la livraison offerte » dans le panier et à la commande. Le retrait au salon reste gratuit.</p>
           </Card>
         </div>
 
         <aside className="flex min-w-0 flex-col gap-5">
           <Card title="Sur le site (commande)">
             <div className="flex flex-col gap-2 rounded-2xl bg-ink p-4 text-sm text-ivory">
-              <span className="text-[#d9d9d9]">Zone de livraison *</span>
-              <span className="rounded-[10px] border border-[#3a3a3a] px-3 py-2.5">{preview ? `${preview.name} — ${formatPrice(Number(drafts[preview.id]!.fee) || 0)}` : 'Aucune zone proposée'}</span>
+              <span className="text-mist">Zone de livraison *</span>
+              <span className="rounded-[10px] border border-ink-edge px-3 py-2.5">{preview ? `${preview.name} — ${formatPrice(Number(drafts[preview.id]!.fee) || 0)}` : 'Aucune zone proposée'}</span>
               {preview && drafts[preview.id]!.delay.trim() && <span className="text-xs text-muted">Délai annoncé : {drafts[preview.id]!.delay.trim()}</span>}
             </div>
-            <p className="text-sm text-[#52525b]">La liste ne montre que les zones « proposées ». Une zone cachée reste dans l’historique des anciennes commandes.</p>
+            <p className="text-sm text-erp-muted">La liste ne montre que les zones « proposées ». Une zone cachée reste dans l’historique des anciennes commandes.</p>
           </Card>
           <Card title="Dernières modifications">
-            {data.history.length === 0 ? <p className="text-sm text-[#52525b]">Aucune modification pour l’instant.</p> : (
+            {data.history.length === 0 ? <p className="text-sm text-erp-muted">Aucune modification pour l’instant.</p> : (
               <ul className="flex flex-col gap-1.5 text-sm">
                 {data.history.map((h) => {
                   const before = h.changes.old ?? {}
@@ -163,7 +163,7 @@ function DeliveryForm({ data, message, setMessage }: { data: DeliveryOverview; m
                     : h.event === 'created' ? `${h.subject} ajoutée`
                       : 'fee' in after ? `${h.subject} : ${formatPrice(Number(before.fee))} → ${formatPrice(Number(after.fee))}`
                         : 'is_active' in after ? `${h.subject} ${after.is_active ? 'proposée' : 'cachée'}` : `${h.subject} modifiée`
-                  return <li key={h.id}><span className="text-[#52525b]">{h.created_at ? `${shortDate(h.created_at)} · ` : ''}{h.causer}</span> · {what}</li>
+                  return <li key={h.id}><span className="text-erp-muted">{h.created_at ? `${shortDate(h.created_at)} · ` : ''}{h.causer}</span> · {what}</li>
                 })}
               </ul>
             )}

@@ -168,7 +168,7 @@ Repérer les **éléments répétés** dans les maquettes donne directement la l
 
 | Composant | Utilisé dans | Base shadcn/ui |
 |---|---|---|
-| `Button` (variants : gold, outline, ghost) | Partout | `button` |
+| `Button` (variants boutique : gold, outline, ghost, dark, subtle ; variants ERP : erpPrimary, erpDark, erpSubtle, danger, voir `07_ERP.md` § 16) | Partout | `button` |
 | `ProductCard` | Accueil, catalogue, produits associés | `card` |
 | `StatusBadge` | Espace client, ERP | `badge` |
 | `PriceTag` (format XOF) | Partout | maison |

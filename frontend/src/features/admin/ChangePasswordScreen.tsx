@@ -64,18 +64,18 @@ export function ChangePasswordScreen({ user, onLogout }: { user: User; onLogout:
   )
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#f4f4f5] p-4 text-ink [color-scheme:light]">
+    <div className="erp-light flex min-h-screen items-center justify-center bg-erp-bg p-4 text-ink [color-scheme:light]">
       <Seo title="ERP — Choisissez votre mot de passe" />
-      <form onSubmit={submit} noValidate className="flex w-full max-w-md flex-col gap-4 rounded-2xl border border-[#e4e4e7] bg-white p-6">
+      <form onSubmit={submit} noValidate className="flex w-full max-w-md flex-col gap-4 rounded-2xl border border-erp-line bg-white p-6">
         <Logo variant="icon" />
         <h1 className="font-display text-2xl font-semibold">Bienvenue {user.first_name}</h1>
-        <p className="text-sm text-[#52525b]">Avant d’entrer dans l’ERP, remplacez le mot de passe provisoire par le vôtre. Personne d’autre ne le connaîtra.</p>
+        <p className="text-sm text-erp-muted">Avant d’entrer dans l’ERP, remplacez le mot de passe provisoire par le vôtre. Personne d’autre ne le connaîtra.</p>
         {field('current_password', 'Mot de passe provisoire', 'current-password')}
         {field('password', 'Nouveau mot de passe', 'new-password')}
         {field('password_confirmation', 'Nouveau mot de passe, encore une fois', 'new-password')}
         {save.isError && Object.keys(errors).length === 0 && <Feedback kind="error">Le mot de passe n’a pas pu être changé. Réessayez.</Feedback>}
-        <Button type="submit" variant="dark" disabled={save.isPending}>{save.isPending ? 'Enregistrement…' : 'Enregistrer et entrer dans l’ERP'}</Button>
-        <button type="button" onClick={onLogout} className="self-start text-sm text-[#52525b] underline">Se déconnecter</button>
+        <Button type="submit" variant="erpPrimary" disabled={save.isPending}>{save.isPending ? 'Enregistrement…' : 'Enregistrer et entrer dans l’ERP'}</Button>
+        <button type="button" onClick={onLogout} className="self-start text-sm text-erp-muted underline">Se déconnecter</button>
       </form>
     </div>
   )

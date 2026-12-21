@@ -42,19 +42,19 @@ export function CustomersPage() {
       <div role="group" aria-label="Filtrer les clients" className="flex flex-wrap gap-2">
         {[{ value: '', label: 'Toutes' }, { value: '1', label: `Acceptent les offres (${customers.data?.meta.marketing_total ?? '…'})` }].map((t) => (
           <button key={t.value} type="button" aria-pressed={(filters.marketing ?? '') === t.value} onClick={() => update('marketing', t.value)}
-            className={(filters.marketing ?? '') === t.value ? 'min-h-10 rounded-full bg-ink px-4 text-sm font-semibold text-white' : 'min-h-10 rounded-full border border-[#d4d4d8] bg-white px-4 text-sm font-semibold'}>
+            className={(filters.marketing ?? '') === t.value ? 'min-h-10 rounded-full bg-ink px-4 text-sm font-semibold text-white' : 'min-h-10 rounded-full border border-erp-line-strong bg-white px-4 text-sm font-semibold'}>
             {t.label}
           </button>
         ))}
       </div>
       {consent.isError && <Feedback kind="error">{firstError(consent.error)}</Feedback>}
       {confirming && (
-        <section aria-labelledby="consent-title" tabIndex={-1} ref={panel} className="flex max-w-2xl flex-col gap-2 rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-4 text-sm outline-none">
+        <section aria-labelledby="consent-title" tabIndex={-1} ref={panel} className="flex max-w-2xl flex-col gap-2 rounded-2xl border border-warn-line bg-warn-tint p-4 text-sm outline-none">
           <h2 id="consent-title" className="font-semibold">Noter l’accord de {confirming.name}, donné au salon</h2>
-          <p className="text-[#52525b]">À cocher seulement si la cliente a dit oui, aujourd’hui, devant vous. Votre nom et la date sont enregistrés.</p>
+          <p className="text-erp-muted">À cocher seulement si la cliente a dit oui, aujourd’hui, devant vous. Votre nom et la date sont enregistrés.</p>
           <div className="flex flex-wrap gap-2.5">
-            <Button variant="dark" size="sm" disabled={consent.isPending} onClick={() => consent.mutate(confirming.id, { onSuccess: () => setConfirming(null) })}>Elle accepte les offres par e-mail</Button>
-            <Button variant="subtle" size="sm" onClick={() => setConfirming(null)}>Annuler</Button>
+            <Button variant="erpPrimary" size="sm" disabled={consent.isPending} onClick={() => consent.mutate(confirming.id, { onSuccess: () => setConfirming(null) })}>Elle accepte les offres par e-mail</Button>
+            <Button variant="erpSubtle" size="sm" onClick={() => setConfirming(null)}>Annuler</Button>
           </div>
         </section>
       )}
@@ -66,15 +66,15 @@ export function CustomersPage() {
               <option value="">Tous</option><option value="individual">Particuliers</option><option value="reseller">Revendeurs</option>
             </AdminSelect>
           </AdminField>
-          <Button type="submit" variant="dark" size="sm">Rechercher</Button>
+          <Button type="submit" variant="erpPrimary" size="sm">Rechercher</Button>
         </form>
         {customers.isError ? <QueryError message={apiErrorMessage(customers.error)} onRetry={() => customers.refetch()} />
-          : customers.isPending ? <Skeleton className="h-60 bg-[#e4e4e7]" /> : (
+          : customers.isPending ? <Skeleton className="h-60 bg-erp-line" /> : (
             <Table head={['Client', 'Contact', 'Compte', 'Offres par e-mail', 'Commandes', 'RDV', ...(amounts ? ['Dépensé'] : []), 'Depuis']} minWidth={900}>
               {customers.data.data.map((c) => (
                 <tr key={c.id}>
                   <td className="font-semibold">{c.name}{c.type === 'reseller' && <> <Badge tone="info">Revendeur</Badge></>}</td>
-                  <td>{c.phone}{c.email && <><br /><span className="text-xs text-[#52525b]">{c.email}</span></>}</td>
+                  <td>{c.phone}{c.email && <><br /><span className="text-xs text-erp-muted">{c.email}</span></>}</td>
                   <td>{c.has_account ? 'Inscrit' : 'Invité'}</td>
                   <td><MarketingCell customer={c} onAsk={canConsent ? () => setConfirming(c) : undefined} /></td>
                   <td>{c.orders_count}</td>
@@ -100,10 +100,10 @@ function MarketingCell({ customer: c, onAsk }: { customer: AdminCustomer; onAsk?
   return (
     <span className="flex flex-col gap-1">
       <span>{m.status === 'yes' ? <Badge tone="success">Accepte</Badge> : m.status === 'withdrawn' ? <Badge tone="danger">Retiré</Badge> : <Badge tone="neutral">Non</Badge>}</span>
-      {where && m.status !== 'no' && <span className="text-xs text-[#52525b]">{where}{m.at ? `, ${shortDay(m.at)}` : ''}</span>}
+      {where && m.status !== 'no' && <span className="text-xs text-erp-muted">{where}{m.at ? `, ${shortDay(m.at)}` : ''}</span>}
       {m.status !== 'yes' && onAsk && (c.email
         ? <button type="button" onClick={onAsk} className="relative min-h-11 self-start text-left text-xs font-semibold text-gold-text underline">Noter son accord donné au salon<span className="sr-only"> : {c.name}</span></button>
-        : <span className="text-xs text-[#52525b]">Pas d’e-mail : pas d’offres possibles</span>)}
+        : <span className="text-xs text-erp-muted">Pas d’e-mail : pas d’offres possibles</span>)}
     </span>
   )
 }
@@ -134,11 +134,11 @@ export function TeamPage() {
       {update.isError && <Feedback kind="error">{firstError(update.error)}</Feedback>}
       <Card title="Membres du personnel">
         {staff.isError ? <QueryError message={apiErrorMessage(staff.error)} onRetry={() => staff.refetch()} />
-          : staff.isPending ? <Skeleton className="h-40 bg-[#e4e4e7]" /> : (
+          : staff.isPending ? <Skeleton className="h-40 bg-erp-line" /> : (
             <Table head={['Nom', 'Email', 'Rôle', 'Actif', 'Dernière connexion']} minWidth={720}>
               {staff.data.map((u) => (
                 <tr key={u.id}>
-                  <td className="font-semibold">{u.first_name} {u.last_name}{u.id === me?.id && <span className="text-xs text-[#52525b]"> (vous)</span>}</td>
+                  <td className="font-semibold">{u.first_name} {u.last_name}{u.id === me?.id && <span className="text-xs text-erp-muted"> (vous)</span>}</td>
                   <td>{u.email}</td>
                   <td>
                     <label className="sr-only" htmlFor={`role-${u.id}`}>Rôle de {u.first_name}</label>
@@ -167,7 +167,7 @@ export function TeamPage() {
           <div className="flex flex-col gap-3 md:col-span-3">
             {create.isError && <Feedback kind="error">{firstError(create.error)}</Feedback>}
             {created && <Feedback kind="success">{created}</Feedback>}
-            <Button type="submit" variant="dark" className="w-fit" disabled={create.isPending}>Créer le compte</Button>
+            <Button type="submit" variant="erpPrimary" className="w-fit" disabled={create.isPending}>Créer le compte</Button>
           </div>
         </form>
       </Card>
@@ -176,7 +176,7 @@ export function TeamPage() {
         {roles.data && (
           <Table head={['Rôle', 'Permissions']} minWidth={560}>
             {roles.data.map((r) => (
-              <tr key={r.name}><td className="font-semibold whitespace-nowrap">{ROLE_LABELS[r.name]}</td><td className="text-xs leading-relaxed text-[#3f3f46]">{r.permissions.join(' · ') || '—'}</td></tr>
+              <tr key={r.name}><td className="font-semibold whitespace-nowrap">{ROLE_LABELS[r.name]}</td><td className="text-xs leading-relaxed text-erp-strong">{r.permissions.join(' · ') || '—'}</td></tr>
             ))}
           </Table>
         )}
@@ -215,7 +215,7 @@ export function AuditPage() {
           </AdminField>
         </div>
         {audit.isError ? <QueryError message={apiErrorMessage(audit.error)} onRetry={() => audit.refetch()} />
-          : audit.isPending ? <Skeleton className="h-60 bg-[#e4e4e7]" /> : (
+          : audit.isPending ? <Skeleton className="h-60 bg-erp-line" /> : (
             <Table head={['Date', 'Auteur', 'Domaine', 'Action', 'Objet', 'Modifications']} minWidth={860}>
               {audit.data.data.map((a) => (
                 <tr key={a.id}>
@@ -223,7 +223,7 @@ export function AuditPage() {
                   <td className="font-semibold">{a.causer}</td>
                   <td>{LOGS[a.log ?? ''] ?? a.log}</td>
                   <td>{EVENTS[a.event ?? ''] ?? a.event ?? a.description}</td>
-                  <td>{a.subject_label ?? a.subject}{a.subject_label && <span className="block text-xs text-[#71717a]">{a.subject}</span>}</td>
+                  <td>{a.subject_label ?? a.subject}{a.subject_label && <span className="block text-xs text-erp-subtle">{a.subject}</span>}</td>
                   <td className="text-xs">{describe(a.changes)}</td>
                 </tr>
               ))}
@@ -231,9 +231,9 @@ export function AuditPage() {
           )}
         {audit.data && audit.data.meta.last_page > 1 && (
           <nav aria-label="Pagination" className="flex items-center justify-end gap-3 text-sm">
-            <Button variant="subtle" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Précédent</Button>
+            <Button variant="erpSubtle" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Précédent</Button>
             Page {audit.data.meta.current_page} / {audit.data.meta.last_page}
-            <Button variant="subtle" size="sm" disabled={page >= audit.data.meta.last_page} onClick={() => setPage(page + 1)}>Suivant</Button>
+            <Button variant="erpSubtle" size="sm" disabled={page >= audit.data.meta.last_page} onClick={() => setPage(page + 1)}>Suivant</Button>
           </nav>
         )}
       </Card>

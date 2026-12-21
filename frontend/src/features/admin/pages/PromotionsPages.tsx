@@ -45,32 +45,32 @@ export function PromotionsPage() {
       <PageHeader
         title="Promotions"
         subtitle="Une réduction en pourcentage, sur des dates précises. Les prix des fiches produits ne bougent pas."
-        actions={canManage && <Button asChild variant="dark"><Link to="/admin/promotions/nouvelle"><Plus aria-hidden="true" /> Nouvelle promotion</Link></Button>}
+        actions={canManage && <Button asChild variant="erpPrimary"><Link to="/admin/promotions/nouvelle"><Plus aria-hidden="true" /> Nouvelle promotion</Link></Button>}
       />
       {saved && <Feedback kind="success">Promotion « {saved} » enregistrée.</Feedback>}
       {stop.isError && <Feedback kind="error">{firstError(stop.error)}</Feedback>}
       <div role="tablist" aria-label="Promotions" className="flex flex-wrap gap-2">
         {(['current', 'upcoming', 'ended'] as const).map((s) => (
           <button key={s} type="button" role="tab" aria-selected={tab === s} onClick={() => setTab(s)}
-            className={cn('min-h-10 rounded-full px-4 text-sm font-semibold', tab === s ? 'bg-ink text-white' : 'border border-[#d4d4d8] bg-white')}>
+            className={cn('min-h-10 rounded-full px-4 text-sm font-semibold', tab === s ? 'bg-ink text-white' : 'border border-erp-line-strong bg-white')}>
             {STATUS[s]} ({promotions.data?.filter((p) => p.status === s).length ?? 0})
           </button>
         ))}
       </div>
       <Card>
         {promotions.isError ? <QueryError message={apiErrorMessage(promotions.error)} onRetry={() => promotions.refetch()} />
-          : promotions.isPending ? <Skeleton className="h-40 bg-[#e4e4e7]" />
-            : rows.length === 0 ? <p className="text-sm text-[#52525b]">Aucune promotion {tab === 'current' ? 'en cours' : tab === 'upcoming' ? 'à venir' : 'terminée'}.</p> : (
+          : promotions.isPending ? <Skeleton className="h-40 bg-erp-line" />
+            : rows.length === 0 ? <p className="text-sm text-erp-muted">Aucune promotion {tab === 'current' ? 'en cours' : tab === 'upcoming' ? 'à venir' : 'terminée'}.</p> : (
               <Table head={['Promotion', 'Réduction', 'Dates', 'Pour qui', 'Marge après remise', 'Statut', 'Ventes', '']} minWidth={1000}>
                 {rows.map((p) => (
                   <tr key={p.id}>
-                    <td><strong>{p.name}</strong><br /><span className="text-xs text-[#52525b]">{p.products.map((x) => x.name).join(', ')}</span></td>
+                    <td><strong>{p.name}</strong><br /><span className="text-xs text-erp-muted">{p.products.map((x) => x.name).join(', ')}</span></td>
                     <td><Badge tone="gold">−{p.percent} %</Badge></td>
                     <td className="whitespace-nowrap">{shortDate(p.starts_on)} → {shortDate(p.last_day)}</td>
                     <td>{AUDIENCE[p.audience]}</td>
                     <td>
                       {p.min_margin_rate === null ? <span className="text-gold-text">coût inconnu</span>
-                        : <span className={p.min_margin_rate < 0 ? 'text-[#b91c1c]' : 'text-[#14532d]'}>{p.products.length > 1 ? 'marge min. ' : 'marge '}{p.min_margin_rate.toLocaleString('fr-FR')} %</span>}
+                        : <span className={p.min_margin_rate < 0 ? 'text-bad-strong' : 'text-ok'}>{p.products.length > 1 ? 'marge min. ' : 'marge '}{p.min_margin_rate.toLocaleString('fr-FR')} %</span>}
                       {p.unknown_cost && p.min_margin_rate !== null && <><br /><span className="text-xs text-gold-text">+ coût inconnu</span></>}
                     </td>
                     <td>
@@ -80,13 +80,13 @@ export function PromotionsPage() {
                     </td>
                     <td className="whitespace-nowrap">
                       {p.status === 'upcoming' ? '—' : <>{p.summary?.units_sold ?? 0} vendu{(p.summary?.units_sold ?? 0) > 1 ? 's' : ''}
-                        {p.summary?.change.units != null && <><br /><span className={cn('text-xs', p.summary.change.units >= 0 ? 'text-[#14532d]' : 'text-[#b91c1c]')}>{pct(p.summary.change.units)} / jour</span></>}</>}
+                        {p.summary?.change.units != null && <><br /><span className={cn('text-xs', p.summary.change.units >= 0 ? 'text-ok' : 'text-bad-strong')}>{pct(p.summary.change.units)} / jour</span></>}</>}
                     </td>
                     <td className="whitespace-nowrap">
-                      {p.status !== 'upcoming' && <Button asChild variant="subtle" size="sm"><Link to={`/admin/promotions/${p.id}`} aria-label={`Résultats de ${p.name}`}>Voir</Link></Button>}{' '}
-                      {canManage && p.status !== 'ended' && <Button asChild variant="subtle" size="sm"><Link to={`/admin/promotions/${p.id}/modifier`} aria-label={`Modifier ${p.name}`}>Modifier</Link></Button>}{' '}
+                      {p.status !== 'upcoming' && <Button asChild variant="erpSubtle" size="sm"><Link to={`/admin/promotions/${p.id}`} aria-label={`Résultats de ${p.name}`}>Voir</Link></Button>}{' '}
+                      {canManage && p.status !== 'ended' && <Button asChild variant="erpSubtle" size="sm"><Link to={`/admin/promotions/${p.id}/modifier`} aria-label={`Modifier ${p.name}`}>Modifier</Link></Button>}{' '}
                       {canManage && p.status === 'upcoming' && (
-                        <Button variant="subtle" size="sm" disabled={stop.isPending} onClick={() => window.confirm(`Annuler la promotion « ${p.name} » ?`) && stop.mutate(p.id)}>Annuler</Button>
+                        <Button variant="erpSubtle" size="sm" disabled={stop.isPending} onClick={() => window.confirm(`Annuler la promotion « ${p.name} » ?`) && stop.mutate(p.id)}>Annuler</Button>
                       )}
                     </td>
                   </tr>
@@ -95,7 +95,7 @@ export function PromotionsPage() {
             )}
       </Card>
       <Card title="Comment ça marche">
-        <ul className="list-disc space-y-1.5 pl-5 text-sm text-[#3f3f46]">
+        <ul className="list-disc space-y-1.5 pl-5 text-sm text-erp-strong">
           <li>Le <strong>prix initial ne change jamais</strong> : le site affiche le prix barré et le prix promo pendant les dates, puis tout redevient normal tout seul.</li>
           <li>Un produit ne peut être que dans <strong>une</strong> promotion à la fois. La gamme garde son prix membre : jamais de cumul.</li>
           <li>Chaque vente garde son prix initial et sa promotion : les <strong>résultats</strong> comparent les ventes avant et pendant.</li>
@@ -112,7 +112,7 @@ export function PromotionFormPage() {
   const { id } = useParams()
   const promotions = usePromotions()
   if (!id) return <PromotionForm />
-  if (promotions.isPending) return <Skeleton className="h-96 bg-[#e4e4e7]" />
+  if (promotions.isPending) return <Skeleton className="h-96 bg-erp-line" />
   const promotion = promotions.data?.find((p) => p.id === Number(id))
   if (!promotion) return <Feedback kind="error">Cette promotion n’existe pas. <Link to="/admin/promotions" className="underline">Retour</Link></Feedback>
   return <PromotionForm key={promotion.id} promotion={promotion} />
@@ -156,12 +156,12 @@ function PromotionForm({ promotion }: { promotion?: AdminPromotion }) {
   return (
     <>
       <Seo title={`ERP — ${promotion ? 'Modifier la promotion' : 'Nouvelle promotion'}`} />
-      <nav aria-label="Fil d'Ariane" className="text-sm text-[#52525b]"><Link to="/admin/promotions" className="underline">Promotions</Link> / {promotion ? 'Modifier' : 'Nouvelle'}</nav>
+      <nav aria-label="Fil d'Ariane" className="text-sm text-erp-muted"><Link to="/admin/promotions" className="underline">Promotions</Link> / {promotion ? 'Modifier' : 'Nouvelle'}</nav>
       <PageHeader
         title={promotion ? `Modifier · ${promotion.name}` : 'Nouvelle promotion'}
         actions={<>
-          <Button asChild variant="subtle"><Link to="/admin/promotions">Annuler</Link></Button>
-          <Button type="submit" form="promotion" variant="dark" disabled={!ready || saving}>{saving ? 'Enregistrement…' : promotion ? 'Enregistrer' : 'Programmer la promotion'}</Button>
+          <Button asChild variant="erpSubtle"><Link to="/admin/promotions">Annuler</Link></Button>
+          <Button type="submit" form="promotion" variant="erpPrimary" disabled={!ready || saving}>{saving ? 'Enregistrement…' : promotion ? 'Enregistrer' : 'Programmer la promotion'}</Button>
         </>}
       />
       {error && <Feedback kind="error">{error}</Feedback>}
@@ -178,18 +178,18 @@ function PromotionForm({ promotion }: { promotion?: AdminPromotion }) {
               <div className="flex flex-wrap gap-2">
                 {CHOICES.map((c) => (
                   <button key={c} type="button" aria-pressed={!other && value === c} onClick={() => { setOther(false); setPercent(String(c)) }}
-                    className={cn('min-h-10 rounded-full px-4 text-sm font-semibold', !other && value === c ? 'bg-ink text-gold' : 'border border-[#d4d4d8] bg-white')}>{c} %</button>
+                    className={cn('min-h-10 rounded-full px-4 text-sm font-semibold', !other && value === c ? 'bg-ink text-gold' : 'border border-erp-line-strong bg-white')}>{c} %</button>
                 ))}
-                <button type="button" aria-pressed={other} onClick={() => setOther(true)} className={cn('min-h-10 rounded-full px-4 text-sm font-semibold', other ? 'bg-ink text-gold' : 'border border-[#d4d4d8] bg-white')}>Autre…</button>
+                <button type="button" aria-pressed={other} onClick={() => setOther(true)} className={cn('min-h-10 rounded-full px-4 text-sm font-semibold', other ? 'bg-ink text-gold' : 'border border-erp-line-strong bg-white')}>Autre…</button>
               </div>
               {other && (
                 <AdminField label="Pourcentage (5 à 70)" htmlFor="pr-percent">
                   <AdminInput id="pr-percent" type="number" min={5} max={70} value={percent} onChange={(e) => setPercent(e.target.value)} className="max-w-32" />
                 </AdminField>
               )}
-              <p className="text-xs text-[#52525b]">De 5 % à 70 %. Au-delà de 50 %, l’ERP demande une confirmation.</p>
+              <p className="text-xs text-erp-muted">De 5 % à 70 %. Au-delà de 50 %, l’ERP demande une confirmation.</p>
               {value > 50 && validPercent && !running && (
-                <label className="flex items-start gap-2 rounded-xl border border-[#fca5a5] bg-[#fef2f2] p-3 text-sm text-[#b91c1c]">
+                <label className="flex items-start gap-2 rounded-xl border border-bad-line bg-bad-tint p-3 text-sm text-bad-strong">
                   <input type="checkbox" checked={confirmHigh} onChange={(e) => setConfirmHigh(e.target.checked)} className="mt-0.5 size-[18px] accent-ink" />
                   Je confirme une réduction de {value} % (plus de la moitié du prix).
                 </label>
@@ -203,7 +203,7 @@ function PromotionForm({ promotion }: { promotion?: AdminPromotion }) {
               <legend className="mb-2 text-sm font-semibold">Pour qui</legend>
               <div className="flex flex-wrap gap-2">
                 {(['all', 'members'] as const).map((a) => (
-                  <label key={a} className={cn('flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold', audience === a ? 'bg-ink text-gold' : 'border border-[#d4d4d8] bg-white')}>
+                  <label key={a} className={cn('flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-text has-[:focus-visible]:ring-offset-2', audience === a ? 'bg-ink text-gold' : 'border border-erp-line-strong bg-white')}>
                     <input type="radio" name="audience" value={a} checked={audience === a} onChange={() => setAudience(a)} className="sr-only" />
                     {a === 'all' ? 'Tout le monde' : 'Membres seulement (compte)'}
                   </label>
@@ -213,16 +213,16 @@ function PromotionForm({ promotion }: { promotion?: AdminPromotion }) {
           </Card>
 
           <Card title={`2. Les produits (${chosen.length})`}>
-            {products.isPending ? <Skeleton className="h-40 bg-[#e4e4e7]" /> : (
+            {products.isPending ? <Skeleton className="h-40 bg-erp-line" /> : (
               <fieldset disabled={running} className="flex flex-col">
                 <legend className="sr-only">Produits en promotion</legend>
                 {products.data?.map((p) => {
                   const excluded = p.member_price != null
                   return (
-                    <label key={p.id} className={cn('flex items-center gap-3 border-b border-[#f0f0f0] py-2.5 text-sm', excluded && 'opacity-60')}>
+                    <label key={p.id} className={cn('flex items-center gap-3 border-b border-erp-soft py-2.5 text-sm', excluded && 'opacity-60')}>
                       <input type="checkbox" className="size-[18px] accent-ink" checked={selected.includes(p.id)} disabled={excluded} onChange={() => toggle(p.id)} />
                       <span className="flex-1 font-medium">{[p.name, p.unit_size].filter(Boolean).join(' ')}</span>
-                      <span className="text-right text-xs text-[#52525b]">
+                      <span className="text-right text-xs text-erp-muted">
                         {excluded ? <span className="text-gold-text">prix membre déjà actif : exclue</span> : <>
                           {formatPrice(p.price)} · {p.cost_price === null ? <span className="text-gold-text">coût à calculer</span> : `coût ${Math.round(p.cost_price).toLocaleString('fr-FR')} F`} · stock {p.stock_quantity}
                         </>}
@@ -237,7 +237,7 @@ function PromotionForm({ promotion }: { promotion?: AdminPromotion }) {
 
         <aside className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-6">
           <Card title="Avant de lancer : la marge">
-            {chosen.length === 0 ? <p className="text-sm text-[#52525b]">Cochez des produits : leur prix promo et la marge qui reste s’affichent ici.</p> : (
+            {chosen.length === 0 ? <p className="text-sm text-erp-muted">Cochez des produits : leur prix promo et la marge qui reste s’affichent ici.</p> : (
               <Table head={['Produit', 'Prix initial', 'Prix promo', 'Marge par unité']} minWidth={420}>
                 {chosen.map((p) => {
                   const promo = validPercent ? discountedPrice(p.price, value) : p.price
@@ -247,7 +247,7 @@ function PromotionForm({ promotion }: { promotion?: AdminPromotion }) {
                       <td>{[p.name, p.unit_size].filter(Boolean).join(' ')}</td>
                       <td className="whitespace-nowrap">{formatPrice(p.price)}</td>
                       <td className="whitespace-nowrap font-semibold">{formatPrice(promo)}</td>
-                      <td className={cn('whitespace-nowrap', m === null ? 'text-gold-text' : m.loss ? 'font-semibold text-[#b91c1c]' : 'text-[#14532d]')}>
+                      <td className={cn('whitespace-nowrap', m === null ? 'text-gold-text' : m.loss ? 'font-semibold text-bad-strong' : 'text-ok')}>
                         {m === null ? 'inconnue (coût à calculer)' : m.loss ? `vendu à perte : ${formatPrice(-m.amount)}` : `${formatPrice(m.amount)} · ${m.rate.toLocaleString('fr-FR')} %`}
                       </td>
                     </tr>
@@ -256,7 +256,7 @@ function PromotionForm({ promotion }: { promotion?: AdminPromotion }) {
               </Table>
             )}
             {chosen.some((p) => p.cost_price === null) && (
-              <p className="rounded-xl border border-[#f5d58a] bg-[#fff8e6] p-3 text-sm text-gold-text">
+              <p className="rounded-xl border border-warn-line bg-warn-soft p-3 text-sm text-gold-text">
                 {chosen.filter((p) => p.cost_price === null).map((p) => p.name).join(', ')} : coût de revient inconnu, la marge ne peut pas être calculée. Enregistrez une réception ou un lot d’abord, ou retirez-le.
               </p>
             )}
@@ -272,7 +272,7 @@ function PromotionForm({ promotion }: { promotion?: AdminPromotion }) {
                     promotion: { percent: value, price: discountedPrice(preview.price, value), ends_on: endsOn || todayIso(), audience, applies: true },
                   }} />
                 </div>
-                <ul className="list-disc space-y-1 pl-5 text-sm text-[#3f3f46]">
+                <ul className="list-disc space-y-1 pl-5 text-sm text-erp-strong">
                   <li>Badge « −{value} % », prix barré, date de fin</li>
                   <li>Panier : « Promotion −{value} % » sur la ligne</li>
                   <li>Facture : prix initial, remise, prix payé</li>
@@ -307,7 +307,7 @@ export function PromotionResultsPage() {
   const canManage = useCan('products.manage')
 
   if (results.isError) return <QueryError message={apiErrorMessage(results.error)} onRetry={() => results.refetch()} />
-  if (results.isPending) return <Skeleton className="h-96 bg-[#e4e4e7]" />
+  if (results.isPending) return <Skeleton className="h-96 bg-erp-line" />
   const r = results.data
   const { before, during, change } = r.totals
   const max = Math.max(1, ...r.series.map((s) => s.units))
@@ -316,13 +316,13 @@ export function PromotionResultsPage() {
   return (
     <>
       <Seo title={`ERP — Résultats : ${r.name}`} />
-      <nav aria-label="Fil d'Ariane" className="text-sm text-[#52525b]"><Link to="/admin/promotions" className="underline">Promotions</Link> / Résultats</nav>
+      <nav aria-label="Fil d'Ariane" className="text-sm text-erp-muted"><Link to="/admin/promotions" className="underline">Promotions</Link> / Résultats</nav>
       <PageHeader
         title={`${r.name} : résultats`}
         subtitle={`−${r.percent} % · ${r.products.map((p) => p.name).join(', ')} · du ${shortDate(r.starts_on)} au ${shortDate(r.last_day)} · ${status}`}
         actions={canManage && r.status !== 'ended' && <>
-          <Button variant="subtle" disabled={stop.isPending} onClick={() => window.confirm(`Arrêter « ${r.name} » maintenant ? Le prix initial revient tout de suite sur le site.`) && stop.mutate(r.id)}>Arrêter maintenant</Button>
-          <Button asChild variant="subtle"><Link to={`/admin/promotions/${r.id}/modifier`}>Modifier</Link></Button>
+          <Button variant="erpSubtle" disabled={stop.isPending} onClick={() => window.confirm(`Arrêter « ${r.name} » maintenant ? Le prix initial revient tout de suite sur le site.`) && stop.mutate(r.id)}>Arrêter maintenant</Button>
+          <Button asChild variant="erpSubtle"><Link to={`/admin/promotions/${r.id}/modifier`}>Modifier</Link></Button>
         </>}
       />
       {stop.isError && <Feedback kind="error">{firstError(stop.error)}</Feedback>}
@@ -334,24 +334,24 @@ export function PromotionResultsPage() {
       </div>
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr] lg:items-start">
         <Card title={`Unités vendues par jour (${r.products.length} produit${r.products.length > 1 ? 's' : ''})`}>
-          <p className="flex gap-4 text-xs text-[#52525b]">
-            <span className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 rounded-sm bg-[#a1a1aa]" />{r.days_before} jours avant</span>
+          <p className="flex gap-4 text-xs text-erp-muted">
+            <span className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 rounded-sm bg-erp-field" />{r.days_before} jours avant</span>
             <span className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 rounded-sm bg-gold" />pendant</span>
           </p>
-          <ol aria-label="Unités vendues par jour" className="flex h-56 items-end gap-1.5 border-b border-[#e4e4e7] pt-4">
+          <ol aria-label="Unités vendues par jour" className="flex h-56 items-end gap-1.5 border-b border-erp-line pt-4">
             {r.series.map((s) => (
               <li key={s.date} className="flex flex-1 flex-col items-center gap-1" aria-label={`${shortDate(s.date)} : ${s.units} unité${s.units > 1 ? 's' : ''}${s.during ? ', pendant la promotion' : ''}`}>
-                <span aria-hidden="true" className="text-[11px] text-[#52525b]">{s.units}</span>
-                <span aria-hidden="true" className={cn('w-full max-w-9 rounded-t-md', s.during ? 'bg-gold' : 'bg-[#a1a1aa]')} style={{ height: `${(150 * s.units) / max}px` }} />
-                <span aria-hidden="true" className="text-[11px] text-[#52525b]">{new Date(`${s.date}T12:00:00`).getDate()}</span>
+                <span aria-hidden="true" className="text-[11px] text-erp-muted">{s.units}</span>
+                <span aria-hidden="true" className={cn('w-full max-w-9 rounded-t-md', s.during ? 'bg-gold' : 'bg-erp-field')} style={{ height: `${(150 * s.units) / max}px` }} />
+                <span aria-hidden="true" className="text-[11px] text-erp-muted">{new Date(`${s.date}T12:00:00`).getDate()}</span>
               </li>
             ))}
           </ol>
         </Card>
-        <section aria-labelledby="verdict" className="flex flex-col gap-3 rounded-2xl border border-[#f5d58a] bg-[#fffbeb] p-5">
+        <section aria-labelledby="verdict" className="flex flex-col gap-3 rounded-2xl border border-warn-line bg-warn-tint p-5">
           <h2 id="verdict" className="text-[17px] font-semibold">Ce que disent les chiffres</h2>
           <p className="text-[15px] leading-relaxed">{verdict(r)}</p>
-          <p className="text-xs text-[#52525b]">Comparaison : {r.days_before} jours avant le début, et les jours écoulés de la promotion. Les commandes annulées ne comptent pas.</p>
+          <p className="text-xs text-erp-muted">Comparaison : {r.days_before} jours avant le début, et les jours écoulés de la promotion. Les commandes annulées ne comptent pas.</p>
         </section>
       </div>
       <Card title="Par produit">
@@ -361,7 +361,7 @@ export function PromotionResultsPage() {
               <td>{p.name}</td>
               <td>{p.before.units.toLocaleString('fr-FR')}</td>
               <td>{(p.during?.units ?? 0).toLocaleString('fr-FR')}</td>
-              <td className={p.change.units !== null && p.change.units < 0 ? 'text-[#b91c1c]' : 'text-[#14532d]'}>{pct(p.change.units)}</td>
+              <td className={p.change.units !== null && p.change.units < 0 ? 'text-bad-strong' : 'text-ok'}>{pct(p.change.units)}</td>
               <td>{p.stock}</td>
             </tr>
           ))}

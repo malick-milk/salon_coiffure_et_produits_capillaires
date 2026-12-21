@@ -22,9 +22,9 @@ import { AdminInput, AdminSelect, Card, Feedback, Kpi, PageHeader, Table, dateTi
 import { firstError, PAYMENT_LABELS } from './OrdersPages'
 
 const STATE: Record<ConsignmentStatementRow['payment_state'], { label: string; cls: string }> = {
-  paid: { label: 'Payé', cls: 'bg-[#dff3e4] text-[#14532d]' },
-  due: { label: 'À payer avant le 5', cls: 'bg-[#fff7e6] text-gold-text' },
-  overdue: { label: 'En retard', cls: 'bg-[#fde2e2] text-[#7f1d1d]' },
+  paid: { label: 'Payé', cls: 'bg-ok-soft text-ok' },
+  due: { label: 'À payer avant le 5', cls: 'bg-warn-soft text-gold-text' },
+  overdue: { label: 'En retard', cls: 'bg-bad-soft text-bad' },
 }
 const PaymentBadge = ({ s }: { s: ConsignmentStatementRow }) => <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap', STATE[s.payment_state].cls)}>{STATE[s.payment_state].label}</span>
 const monthLabel = (period: string) => new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${period}-15T12:00:00Z`))
@@ -39,10 +39,10 @@ export function PickupPointsPage() {
     <>
       <Seo title="ERP — Points de retrait" />
       <PageHeader title="Points de retrait partenaires" subtitle="Boutiques des régions : stock confié (il reste à Dabo Hair), retrait des commandes en ligne, vente au comptoir au prix du site."
-        actions={<Button size="sm" variant="dark" onClick={() => setCreating(!creating)}>{creating ? 'Fermer' : 'Ajouter un point de retrait'}</Button>} />
+        actions={<Button size="sm" variant="erpPrimary" onClick={() => setCreating(!creating)}>{creating ? 'Fermer' : 'Ajouter un point de retrait'}</Button>} />
       {creating && <CreatePointForm regions={points.data?.summary.regions ?? []} onDone={() => setCreating(false)} />}
       {points.isError ? <QueryError message={apiErrorMessage(points.error)} onRetry={() => points.refetch()} />
-        : points.isPending ? <Skeleton className="h-80 bg-[#e4e4e7]" />
+        : points.isPending ? <Skeleton className="h-80 bg-erp-line" />
         : (
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -52,12 +52,12 @@ export function PickupPointsPage() {
               <Kpi label="À investiguer" value={points.data.summary.investigations} tone={points.data.summary.investigations ? 'warn' : 'good'} hint="Abîmés deux mois de suite" />
             </div>
             <Card title="Partenaires">
-              {points.data.data.length === 0 ? <p className="text-sm text-[#52525b]">Aucun point de retrait pour le moment.</p> : (
+              {points.data.data.length === 0 ? <p className="text-sm text-erp-muted">Aucun point de retrait pour le moment.</p> : (
                 <Table head={['Boutique', 'Régions', 'Stock confié', 'À remettre', 'Dernier relevé', 'À verser', 'Paiement']} minWidth={860}>
                   {points.data.data.map((p) => (
                     <tr key={p.id}>
-                      <td><Link to={`/admin/points-de-retrait/${p.id}`} className="font-semibold underline">{p.name}</Link><br /><span className="text-xs text-[#71717a]">{p.owner_name} · {p.phone}{!p.is_active && ' · inactif'}</span>
-                        {p.needs_investigation && <span className="ml-1 inline-flex items-center gap-1 text-xs font-semibold text-[#b91c1c]"><AlertTriangle className="size-3.5" aria-hidden="true" />à investiguer</span>}</td>
+                      <td><Link to={`/admin/points-de-retrait/${p.id}`} className="font-semibold underline">{p.name}</Link><br /><span className="text-xs text-erp-subtle">{p.owner_name} · {p.phone}{!p.is_active && ' · inactif'}</span>
+                        {p.needs_investigation && <span className="ml-1 inline-flex items-center gap-1 text-xs font-semibold text-bad-strong"><AlertTriangle className="size-3.5" aria-hidden="true" />à investiguer</span>}</td>
                       <td>{p.regions.join(', ')}</td>
                       <td>{p.stock_units} · {formatPrice(p.stock_value)}</td>
                       <td>{p.orders_to_hand_over}</td>
@@ -72,7 +72,7 @@ export function PickupPointsPage() {
             <Card title="Régions couvertes">
               <div className="flex flex-wrap gap-2">
                 {points.data.summary.regions.map((r) => (
-                  <span key={r} className={cn('rounded-full px-3 py-1.5 text-sm', points.data.summary.regions_covered.includes(r) ? 'bg-ink text-gold' : 'bg-[#f4f4f5] text-[#52525b]')}>{r}</span>
+                  <span key={r} className={cn('rounded-full px-3 py-1.5 text-sm', points.data.summary.regions_covered.includes(r) ? 'bg-ink text-gold' : 'bg-erp-soft text-erp-muted')}>{r}</span>
                 ))}
               </div>
             </Card>
@@ -111,14 +111,14 @@ function CreatePointForm({ regions, onDone }: { regions: string[]; onDone: () =>
           <legend className="mb-1 text-sm font-semibold">Régions servies (un partenaire peut en couvrir plusieurs)</legend>
           <div className="flex flex-wrap gap-2">
             {regions.map((r) => (
-              <label key={r} className={cn('flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm', chosen.includes(r) ? 'border-ink bg-ink text-ivory' : 'border-[#d4d4d8]')}>
+              <label key={r} className={cn('flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-text has-[:focus-visible]:ring-offset-2', chosen.includes(r) ? 'border-ink bg-ink text-ivory' : 'border-erp-line-strong')}>
                 <input type="checkbox" className="sr-only" checked={chosen.includes(r)} onChange={() => setChosen(chosen.includes(r) ? chosen.filter((x) => x !== r) : [...chosen, r])} />{r}
               </label>
             ))}
           </div>
         </fieldset>
         {create.isError && <Feedback kind="error">{firstError(create.error)}</Feedback>}
-        <Button type="submit" variant="dark" className="self-start" disabled={create.isPending || chosen.length === 0}>Enregistrer le point de retrait</Button>
+        <Button type="submit" variant="erpPrimary" className="self-start" disabled={create.isPending || chosen.length === 0}>Enregistrer le point de retrait</Button>
       </form>
     </Card>
   )
@@ -133,7 +133,7 @@ export function PickupPointDetailPage() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Stock et commandes')
 
   if (point.isError) return <QueryError message={apiErrorMessage(point.error)} onRetry={() => point.refetch()} />
-  if (point.isPending) return <Skeleton className="h-96 bg-[#e4e4e7]" />
+  if (point.isPending) return <Skeleton className="h-96 bg-erp-line" />
   const p = point.data
 
   return (
@@ -144,7 +144,7 @@ export function PickupPointDetailPage() {
       <div role="tablist" aria-label="Rubriques du point de retrait" className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={cn('min-h-11 rounded-full border px-4 text-sm font-semibold', tab === t ? 'border-ink bg-ink text-ivory' : 'border-[#d4d4d8] bg-white text-ink')}>{t}</button>
+            className={cn('min-h-11 rounded-full border px-4 text-sm font-semibold', tab === t ? 'border-ink bg-ink text-ivory' : 'border-erp-line-strong bg-white text-ink')}>{t}</button>
         ))}
       </div>
       {tab === 'Stock et commandes' && <StockTab p={p} />}
@@ -160,19 +160,19 @@ function StockTab({ p }: { p: PickupPointDetail }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card title={`Stock confié · ${formatPrice(value)} au prix du site`}>
-        {p.stock.length === 0 ? <p className="text-sm text-[#52525b]">Aucun produit chez ce partenaire.</p> : (
+        {p.stock.length === 0 ? <p className="text-sm text-erp-muted">Aucun produit chez ce partenaire.</p> : (
           <Table head={['Produit', 'Quantité', 'Valeur']} minWidth={360}>
             {p.stock.map((s) => <tr key={s.product_id}><td>{s.name}</td><td>{s.quantity}</td><td>{formatPrice(s.price * s.quantity)}</td></tr>)}
           </Table>
         )}
       </Card>
       <Card title="Commandes en ligne à remettre">
-        {p.orders_to_hand_over.length === 0 ? <p className="text-sm text-[#52525b]">Aucune commande en attente de retrait.</p> : (
+        {p.orders_to_hand_over.length === 0 ? <p className="text-sm text-erp-muted">Aucune commande en attente de retrait.</p> : (
           <Table head={['Commande', 'Cliente', 'Montant']} minWidth={360}>
             {p.orders_to_hand_over.map((o) => <tr key={o.reference}><td><Link className="underline" to={`/admin/commandes/${o.reference}`}>{o.reference}</Link></td><td>{o.customer_name}</td><td>{formatPrice(o.total)}</td></tr>)}
           </Table>
         )}
-        <p className="mt-3 text-xs text-[#52525b]">Le partenaire confirme la remise avec le code de la cliente, depuis le lien reçu par SMS.</p>
+        <p className="mt-3 text-xs text-erp-muted">Le partenaire confirme la remise avec le code de la cliente, depuis le lien reçu par SMS.</p>
       </Card>
     </div>
   )
@@ -187,12 +187,12 @@ function DeliveryTab({ p }: { p: PickupPointDetail }) {
 
   return (
     <Card title="Livraison du mois : bon de dépôt">
-      <p className="mb-3 text-sm text-[#52525b]">Les quantités quittent le stock du salon et passent dans le stock du partenaire. Elles restent la propriété de Dabo Hair.</p>
+      <p className="mb-3 text-sm text-erp-muted">Les quantités quittent le stock du salon et passent dans le stock du partenaire. Elles restent la propriété de Dabo Hair.</p>
       {deliver.isSuccess && (
         <Feedback kind="success">Bon de dépôt {deliver.data.number} enregistré. <a className="underline" href={deliveryPdfUrl(deliver.data.id)}>Télécharger le PDF à faire signer</a></Feedback>
       )}
       {deliver.isError && <Feedback kind="error">{firstError(deliver.error)}</Feedback>}
-      {products.isPending ? <Skeleton className="h-60 bg-[#e4e4e7]" /> : (
+      {products.isPending ? <Skeleton className="h-60 bg-erp-line" /> : (
         <form onSubmit={(e) => { e.preventDefault(); deliver.mutate({ items: lines }, { onSuccess: () => setQty({}) }) }} className="flex flex-col gap-3 text-ink">
           <Table head={['Produit', 'Prix du site', 'Stock du salon', 'Quantité à livrer']} minWidth={560}>
             {products.data?.filter((x) => x.stock_quantity > 0).map((x) => (
@@ -204,7 +204,7 @@ function DeliveryTab({ p }: { p: PickupPointDetail }) {
           </Table>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <strong>{lines.reduce((s, l) => s + l.quantity, 0)} produit(s) · {formatPrice(total)} confiés</strong>
-            <Button type="submit" variant="dark" disabled={lines.length === 0 || deliver.isPending}>Enregistrer et générer le bon de dépôt</Button>
+            <Button type="submit" variant="erpPrimary" disabled={lines.length === 0 || deliver.isPending}>Enregistrer et générer le bon de dépôt</Button>
           </div>
         </form>
       )}
@@ -244,7 +244,7 @@ function StatementTab({ p, onDone }: { p: PickupPointDetail; onDone: () => void 
           <label className="flex flex-col gap-1.5 text-sm font-semibold">Mois du relevé<AdminInput type="month" value={period} onChange={(e) => setPeriod(e.target.value)} required className="w-48" /></label>
           <label className="flex flex-col gap-1.5 text-sm font-semibold">Vendus selon le partenaire (facultatif)<AdminInput type="number" min={0} value={declared} onChange={(e) => setDeclared(e.target.value)} className="w-48" /></label>
         </div>
-        <p className="text-sm text-[#52525b]">Saisissez ce qui reste dans la boutique : le serveur calcule les ventes au comptoir (attendu − compté − abîmés), ajoute les commandes en ligne remises, puis la commission.</p>
+        <p className="text-sm text-erp-muted">Saisissez ce qui reste dans la boutique : le serveur calcule les ventes au comptoir (attendu − compté − abîmés), ajoute les commandes en ligne remises, puis la commission.</p>
         {p.stock.length === 0 ? <p className="text-sm">Aucun stock attendu chez ce partenaire.</p> : (
           <Table head={['Produit', 'Prix', 'Attendu', 'Compté', 'Abîmés / perdus']} minWidth={560}>
             {p.stock.map((s) => (
@@ -258,7 +258,7 @@ function StatementTab({ p, onDone }: { p: PickupPointDetail; onDone: () => void 
             ))}
           </Table>
         )}
-        <Button type="button" variant="subtle" className="self-start" onClick={calculate}>Calculer le relevé</Button>
+        <Button type="button" variant="erpSubtle" className="self-start" onClick={calculate}>Calculer le relevé</Button>
         {previewError && <Feedback kind="error">{previewError}</Feedback>}
         {t && (
           <dl className="grid max-w-md grid-cols-[1fr_auto] gap-x-6 gap-y-1.5 text-[15px]">
@@ -266,19 +266,19 @@ function StatementTab({ p, onDone }: { p: PickupPointDetail; onDone: () => void 
             <dt>Commandes en ligne remises</dt><dd className="text-right">{formatPrice(t.online_sales_total)}</dd>
             <dt className="font-semibold">Total encaissé par le partenaire ({t.sold_qty} produits)</dt><dd className="text-right font-semibold">{formatPrice(t.sales_total)}</dd>
             <dt>Commission {t.commission_rate} %</dt><dd className="text-right">{formatPrice(t.commission_gross)}</dd>
-            {t.damaged_value > 0 && <><dt>Abîmés / perdus déduits ({t.damaged_qty})</dt><dd className="text-right text-[#b91c1c]">− {formatPrice(Math.min(t.damaged_value, t.commission_gross))}</dd></>}
+            {t.damaged_value > 0 && <><dt>Abîmés / perdus déduits ({t.damaged_qty})</dt><dd className="text-right text-bad-strong">− {formatPrice(Math.min(t.damaged_value, t.commission_gross))}</dd></>}
             <dt>Commission nette (jamais sous 0)</dt><dd className="text-right">{formatPrice(t.commission_net)}</dd>
-            <dt className="border-t border-[#e4e4e7] pt-2 text-lg font-bold">À verser avant le 5</dt><dd className="border-t border-[#e4e4e7] pt-2 text-right text-lg font-bold">{formatPrice(t.amount_due)}</dd>
+            <dt className="border-t border-erp-line pt-2 text-lg font-bold">À verser avant le 5</dt><dd className="border-t border-erp-line pt-2 text-right text-lg font-bold">{formatPrice(t.amount_due)}</dd>
           </dl>
         )}
         {gap && (
-          <label className="flex flex-col gap-1.5 rounded-xl bg-[#fff7e6] p-3 text-sm font-semibold">
+          <label className="flex flex-col gap-1.5 rounded-xl bg-warn-soft p-3 text-sm font-semibold">
             Écart : le partenaire déclare {declared} vendu(s), le comptage en donne {t.sold_qty}. Expliquez avant de valider.
             <AdminInput value={gapNote} onChange={(e) => setGapNote(e.target.value)} required maxLength={500} placeholder="Ex. : oubli d’une vente du samedi" />
           </label>
         )}
         {validate.isError && <Feedback kind="error">{firstError(validate.error)}</Feedback>}
-        <Button type="submit" variant="dark" className="self-start" disabled={!t || validate.isPending}>Valider le relevé</Button>
+        <Button type="submit" variant="erpPrimary" className="self-start" disabled={!t || validate.isPending}>Valider le relevé</Button>
       </form>
     </Card>
   )
@@ -287,7 +287,7 @@ function StatementTab({ p, onDone }: { p: PickupPointDetail; onDone: () => void 
 function HistoryTab({ p }: { p: PickupPointDetail }) {
   const pay = useStatementPayment()
   const [method, setMethod] = useState<PaymentMethod>('wave')
-  if (p.statements.length === 0) return <Card><p className="text-sm text-[#52525b]">Aucun relevé validé pour le moment.</p></Card>
+  if (p.statements.length === 0) return <Card><p className="text-sm text-erp-muted">Aucun relevé validé pour le moment.</p></Card>
 
   return (
     <Card title="Relevés">
@@ -295,8 +295,8 @@ function HistoryTab({ p }: { p: PickupPointDetail }) {
       <Table head={['Mois', 'Vendus', 'Encaissé', 'Commission', 'À verser', 'Échéance', 'Paiement', '']} minWidth={900}>
         {p.statements.map((s) => (
           <tr key={s.id}>
-            <td>{monthLabel(s.period)}<br /><span className="text-xs text-[#71717a]">{s.number}</span></td>
-            <td>{s.sold_qty}{s.damaged_qty > 0 && <span className="text-xs text-[#b91c1c]"> · {s.damaged_qty} abîmé(s)</span>}</td>
+            <td>{monthLabel(s.period)}<br /><span className="text-xs text-erp-subtle">{s.number}</span></td>
+            <td>{s.sold_qty}{s.damaged_qty > 0 && <span className="text-xs text-bad-strong"> · {s.damaged_qty} abîmé(s)</span>}</td>
             <td>{formatPrice(s.sales_total)}</td>
             <td>{formatPrice(s.commission_net)}</td>
             <td className="font-semibold">{formatPrice(s.amount_due)}</td>
@@ -309,7 +309,7 @@ function HistoryTab({ p }: { p: PickupPointDetail }) {
                   <AdminSelect aria-label="Moyen de versement" className="w-auto" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
                     {(Object.keys(PAYMENT_LABELS) as PaymentMethod[]).map((m) => <option key={m} value={m}>{PAYMENT_LABELS[m]}</option>)}
                   </AdminSelect>
-                  <Button size="sm" variant="dark" disabled={pay.isPending} onClick={() => pay.mutate({ statementId: s.id, method })}>Versement reçu</Button>
+                  <Button size="sm" variant="erpDark" disabled={pay.isPending} onClick={() => pay.mutate({ statementId: s.id, method })}>Versement reçu</Button>
                 </span>
               )}
             </td>
@@ -317,7 +317,7 @@ function HistoryTab({ p }: { p: PickupPointDetail }) {
         ))}
       </Table>
       {p.statements.some((s) => s.gap_note) && (
-        <ul className="mt-3 flex flex-col gap-1 text-sm text-[#52525b]">
+        <ul className="mt-3 flex flex-col gap-1 text-sm text-erp-muted">
           {p.statements.filter((s) => s.gap_note).map((s) => <li key={s.id}>{monthLabel(s.period)} : écart expliqué — {s.gap_note}</li>)}
         </ul>
       )}

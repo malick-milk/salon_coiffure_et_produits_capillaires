@@ -45,8 +45,8 @@ export function ProductsPage() {
         title="Produits et stock"
         subtitle="Le stock ne se modifie jamais directement : chaque variation passe par le grand livre."
         actions={canManage && <>
-          <Button asChild variant="subtle"><Link to="/admin/produits/nouvelle-gamme"><Plus aria-hidden="true" /> Nouvelle gamme</Link></Button>
-          <Button asChild variant="dark"><Link to="/admin/produits/nouveau"><Plus aria-hidden="true" /> Nouveau produit</Link></Button>
+          <Button asChild variant="erpSubtle"><Link to="/admin/produits/nouvelle-gamme"><Plus aria-hidden="true" /> Nouvelle gamme</Link></Button>
+          <Button asChild variant="erpPrimary"><Link to="/admin/produits/nouveau"><Plus aria-hidden="true" /> Nouveau produit</Link></Button>
         </>}
       />
       {created?.created && (
@@ -58,13 +58,13 @@ export function ProductsPage() {
       {update.isError && <Feedback kind="error">{firstError(update.error)}</Feedback>}
       <Card>
         {products.isError ? <QueryError message={apiErrorMessage(products.error)} onRetry={() => products.refetch()} />
-          : products.isPending ? <Skeleton className="h-80 bg-[#e4e4e7]" /> : (
+          : products.isPending ? <Skeleton className="h-80 bg-erp-line" /> : (
             <Table head={['Produit', 'Prix de vente', 'Coût de revient', 'Taux de marge', 'Stock', 'En vente', '']} minWidth={980}>
               {products.data.map((p) => (
-                <tr key={p.id} className={selected?.id === p.id ? 'bg-[#fffbeb]' : ''}>
+                <tr key={p.id} className={selected?.id === p.id ? 'bg-warn-tint' : ''}>
                   <td>
                     <strong>{label(p)}</strong>{p.is_bundle && <> <Badge tone="info">Gamme</Badge></>}{p.origin === 'resold' && <> <Badge tone="info">Revendu</Badge></>}{p.images.length === 0 && <> <Badge tone="warning">Sans photo</Badge></>}
-                    <br /><span className="text-xs text-[#52525b]">{p.sku} · {p.category}{p.brand ? ` · ${p.brand}` : ''}</span>
+                    <br /><span className="text-xs text-erp-muted">{p.sku} · {p.category}{p.brand ? ` · ${p.brand}` : ''}</span>
                   </td>
                   <td>{canManage ? <PriceEditor product={p} onSave={(price) => update.mutate({ id: p.id, price })} /> : formatPrice(p.price)}</td>
                   <td className="whitespace-nowrap">{p.cost_price !== null ? `${p.cost_price.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} F` : <span className="text-gold-text">à calculer</span>}</td>
@@ -72,7 +72,7 @@ export function ProductsPage() {
                   <td>
                     <span className="font-semibold">{p.stock_quantity}</span>{' '}
                     {p.stock_status === 'out_of_stock' ? <Badge tone="neutral">Rupture</Badge> : p.stock_status === 'low_stock' ? <Badge tone="warning">Faible</Badge> : null}
-                    <br /><span className="text-xs text-[#52525b]">{p.is_bundle ? 'gammes complètes possibles' : `seuil ${p.low_stock_threshold}`}</span>
+                    <br /><span className="text-xs text-erp-muted">{p.is_bundle ? 'gammes complètes possibles' : `seuil ${p.low_stock_threshold}`}</span>
                   </td>
                   <td>
                     <label className="flex items-center gap-2 text-sm">
@@ -81,10 +81,10 @@ export function ProductsPage() {
                     </label>
                   </td>
                   <td className="whitespace-nowrap">
-                    {canManage && <><Button asChild variant="dark" size="sm"><Link to={`/admin/produits/${p.id}/modifier`} aria-label={`Modifier ${label(p)}`}>Modifier</Link></Button>{' '}</>}
+                    {canManage && <><Button asChild variant="erpDark" size="sm"><Link to={`/admin/produits/${p.id}/modifier`} aria-label={`Modifier ${label(p)}`}>Modifier</Link></Button>{' '}</>}
                     {/* Une gamme n'a pas de stock à elle : on gère celui de ses soins */}
-                    {!p.is_bundle && <><Button variant="subtle" size="sm" onClick={() => { setPhotosOf(null); setSelected(p) }}>Stock</Button>{' '}</>}
-                    <Button variant="subtle" size="sm" onClick={() => { setSelected(null); setPhotosOf(p.id) }}>Photos ({p.images.length})</Button>
+                    {!p.is_bundle && <><Button variant="erpSubtle" size="sm" onClick={() => { setPhotosOf(null); setSelected(p) }}>Stock</Button>{' '}</>}
+                    <Button variant="erpSubtle" size="sm" onClick={() => { setSelected(null); setPhotosOf(p.id) }}>Photos ({p.images.length})</Button>
                   </td>
                 </tr>
               ))}
@@ -106,7 +106,7 @@ function PriceEditor({ product, onSave }: { product: AdminProduct; onSave: (pric
     <form className="flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); if (changed) onSave(Number(value)) }}>
       <label className="sr-only" htmlFor={`price-${product.id}`}>Prix de {label(product)}</label>
       <AdminInput id={`price-${product.id}`} type="number" min={0} step={100} value={value} onChange={(e) => setValue(e.target.value)} className="min-h-9 w-24" />
-      {changed && <Button type="submit" size="sm" variant="dark">OK</Button>}
+      {changed && <Button type="submit" size="sm" variant="erpDark">OK</Button>}
     </form>
   )
 }
@@ -126,7 +126,7 @@ function StockPanel({ product, canAdjust, onClose }: { product: AdminProduct; ca
   }
 
   return (
-    <Card title={`Stock — ${label(product)} (${product.stock_quantity})`} actions={<Button variant="subtle" size="sm" onClick={onClose}>Fermer</Button>}>
+    <Card title={`Stock — ${label(product)} (${product.stock_quantity})`} actions={<Button variant="erpSubtle" size="sm" onClick={onClose}>Fermer</Button>}>
       {canAdjust && (
         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_120px_2fr_auto] sm:items-end">
           <AdminField label="Opération" htmlFor="adj-type">
@@ -138,19 +138,19 @@ function StockPanel({ product, canAdjust, onClose }: { product: AdminProduct; ca
           </AdminField>
           <AdminField label="Quantité" htmlFor="adj-qty"><AdminInput id="adj-qty" type="number" value={quantity} onChange={(e) => setQuantity(e.target.value)} required /></AdminField>
           <AdminField label="Motif (obligatoire)" htmlFor="adj-reason"><AdminInput id="adj-reason" value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} /></AdminField>
-          <Button type="submit" variant="dark" size="sm" disabled={adjust.isPending}>Enregistrer</Button>
+          <Button type="submit" variant="erpPrimary" size="sm" disabled={adjust.isPending}>Enregistrer</Button>
         </form>
       )}
       {adjust.isError && <Feedback kind="error">{firstError(adjust.error)}</Feedback>}
       {done && <Feedback kind="success">Mouvement enregistré dans le grand livre et le journal d’audit.</Feedback>}
       <h3 className="text-sm font-semibold">Grand livre (100 derniers mouvements)</h3>
-      {movements.isPending ? <Skeleton className="h-32 bg-[#e4e4e7]" /> : (
+      {movements.isPending ? <Skeleton className="h-32 bg-erp-line" /> : (
         <Table head={['Date', 'Type', 'Quantité', 'Stock après', 'Motif / origine']} minWidth={560}>
           {movements.data?.map((m, i) => (
             <tr key={i}>
               <td className="whitespace-nowrap">{dateTime(m.created_at)}</td>
               <td>{MOVEMENT_LABELS[m.type] ?? m.type}</td>
-              <td className={`font-semibold ${m.quantity < 0 ? 'text-[#b91c1c]' : 'text-[#14532d]'}`}>{m.quantity > 0 ? `+${m.quantity}` : m.quantity}</td>
+              <td className={`font-semibold ${m.quantity < 0 ? 'text-bad-strong' : 'text-ok'}`}>{m.quantity > 0 ? `+${m.quantity}` : m.quantity}</td>
               <td>{m.stock_after}</td>
               <td>{m.reason ?? m.reference ?? '—'}</td>
             </tr>
@@ -187,30 +187,30 @@ export function PhotosPanel({ product, canManage, onClose, title }: { product: A
   }
 
   return (
-    <Card title={title ?? `Photos — ${label(product)}`} actions={onClose && <Button variant="subtle" size="sm" onClick={onClose}>Fermer</Button>}>
+    <Card title={title ?? `Photos — ${label(product)}`} actions={onClose && <Button variant="erpSubtle" size="sm" onClick={onClose}>Fermer</Button>}>
       {(error || remove.isError || primary.isError) && <Feedback kind="error">{error ?? firstError(remove.error ?? primary.error)}</Feedback>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {product.images.map((img, i) => (
-          <figure key={img.id} className="relative overflow-hidden rounded-xl border border-[#e4e4e7]">
+          <figure key={img.id} className="relative overflow-hidden rounded-xl border border-erp-line">
             <img src={img.url} alt={img.alt ?? `${label(product)}, vue ${i + 1}`} className="aspect-square w-full object-cover" />
             {img.is_primary && <span className="absolute bottom-2 left-2 rounded-full bg-ink px-2 py-0.5 text-xs font-semibold text-gold">Principale</span>}
             {canManage && (
               <div className="absolute top-1.5 right-1.5 flex gap-1">
                 {!img.is_primary && <button type="button" disabled={primary.isPending} onClick={() => primary.mutate({ productId: product.id, imageId: img.id })} aria-label={`Faire de la photo ${i + 1} la photo principale`} className="grid size-9 place-items-center rounded-full bg-white/90 text-ink"><Star className="size-4" aria-hidden="true" /></button>}
-                <button type="button" disabled={remove.isPending} onClick={() => remove.mutate({ productId: product.id, imageId: img.id })} aria-label={`Supprimer la photo ${i + 1}`} className="grid size-9 place-items-center rounded-full bg-white/90 text-[#b91c1c]"><Trash2 className="size-4" aria-hidden="true" /></button>
+                <button type="button" disabled={remove.isPending} onClick={() => remove.mutate({ productId: product.id, imageId: img.id })} aria-label={`Supprimer la photo ${i + 1}`} className="grid size-9 place-items-center rounded-full bg-white/90 text-bad-strong"><Trash2 className="size-4" aria-hidden="true" /></button>
               </div>
             )}
           </figure>
         ))}
         {canManage && room > 0 && (
-          <button type="button" disabled={busy} onClick={() => input.current?.click()} className="flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#a1a1aa] p-3 text-sm font-medium text-gold-text disabled:opacity-60">
+          <button type="button" disabled={busy} onClick={() => input.current?.click()} className="flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-erp-field p-3 text-sm font-medium text-gold-text disabled:opacity-60">
             <ImagePlus className="size-6" aria-hidden="true" />
             {busy ? 'Envoi en cours…' : 'Ajouter des photos'}
           </button>
         )}
       </div>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" aria-label="Choisir des photos" onChange={(e) => { void add(e.target.files); e.target.value = '' }} />
-      <p className="text-sm text-[#52525b]">4 photos au plus. Un produit en vente garde toujours au moins une photo.</p>
+      <input ref={input} type="file" tabIndex={-1} accept="image/jpeg,image/png,image/webp" multiple className="sr-only" aria-label="Choisir des photos" onChange={(e) => { void add(e.target.files); e.target.value = '' }} />
+      <p className="text-sm text-erp-muted">4 photos au plus. Un produit en vente garde toujours au moins une photo.</p>
     </Card>
   )
 }
@@ -279,30 +279,30 @@ export function ProductionPage() {
                   </AdminSelect>
                   <AdminInput aria-label={`Description du poste ${i + 1}`} placeholder="Ex. beurre de karité 2 kg" value={c.label} onChange={(e) => setCosts(costs.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
                   <AdminInput aria-label={`Montant du poste ${i + 1} en F CFA`} type="number" min={1} placeholder="Montant F" value={c.amount} onChange={(e) => setCosts(costs.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
-                  <Button type="button" variant="subtle" size="icon" aria-label={`Retirer le poste ${i + 1}`} disabled={costs.length === 1} onClick={() => setCosts(costs.filter((_, j) => j !== i))}><Minus aria-hidden="true" /></Button>
+                  <Button type="button" variant="erpSubtle" size="icon" aria-label={`Retirer le poste ${i + 1}`} disabled={costs.length === 1} onClick={() => setCosts(costs.filter((_, j) => j !== i))}><Minus aria-hidden="true" /></Button>
                 </div>
               ))}
-              <Button type="button" variant="subtle" size="sm" className="w-fit" onClick={() => setCosts([...costs, { category: 'packaging', label: '', amount: '' }])}><Plus aria-hidden="true" />Ajouter un poste</Button>
+              <Button type="button" variant="erpSubtle" size="sm" className="w-fit" onClick={() => setCosts([...costs, { category: 'packaging', label: '', amount: '' }])}><Plus aria-hidden="true" />Ajouter un poste</Button>
             </fieldset>
-            <p className="text-sm text-[#3f3f46]">
+            <p className="text-sm text-erp-strong">
               Total du lot : <strong>{formatPrice(total)}</strong>
               {total > 0 && qty > 0 && <> · coût unitaire estimé : <strong>{(total / qty).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} F</strong> (calcul définitif fait par la base)</>}
             </p>
             {create.isError && <Feedback kind="error">{firstError(create.error)}</Feedback>}
             {result && <Feedback kind="success">{result}</Feedback>}
-            <Button type="submit" variant="dark" className="w-fit" disabled={create.isPending}>{create.isPending ? 'Enregistrement…' : 'Enregistrer le lot'}</Button>
+            <Button type="submit" variant="erpPrimary" className="w-fit" disabled={create.isPending}>{create.isPending ? 'Enregistrement…' : 'Enregistrer le lot'}</Button>
           </form>
         </Card>
       )}
       <Card title="Lots fabriqués">
         {batches.isError ? <QueryError message={apiErrorMessage(batches.error)} onRetry={() => batches.refetch()} />
-          : batches.isPending ? <Skeleton className="h-60 bg-[#e4e4e7]" /> : (
+          : batches.isPending ? <Skeleton className="h-60 bg-erp-line" /> : (
             <Table head={['Lot', 'Produit', 'Unités', 'Coût du lot', 'Coût unitaire', 'Marge potentielle', 'Péremption']} minWidth={860}>
               {batches.data.map((b) => (
                 <tr key={b.id}>
                   <td className="font-semibold">{b.batch_number}</td>
                   <td>{b.product_name}</td>
-                  <td>{b.quantity_produced}{b.quantity_produced % 12 === 0 && <span className="text-xs text-[#52525b]"> ({b.quantity_produced / 12} douz.)</span>}</td>
+                  <td>{b.quantity_produced}{b.quantity_produced % 12 === 0 && <span className="text-xs text-erp-muted"> ({b.quantity_produced / 12} douz.)</span>}</td>
                   <td className="whitespace-nowrap">{b.total_cost !== null ? formatPrice(b.total_cost) : <span className="text-gold-text">à compléter</span>}</td>
                   <td>{b.unit_cost !== null ? `${b.unit_cost.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} F` : '—'}</td>
                   <td className="whitespace-nowrap">{b.potential_margin !== null ? formatPrice(b.potential_margin) : '—'}</td>

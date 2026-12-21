@@ -58,7 +58,7 @@ export function AdminLayout() {
   const navigate = useNavigate()
   const logout = useLogout(() => navigate('/', { replace: true }))
 
-  if (isPending) return <div className="min-h-screen bg-[#f4f4f5] p-8"><Skeleton className="h-64 bg-[#e4e4e7]" /></div>
+  if (isPending) return <div className="erp-light min-h-screen bg-erp-bg p-8"><Skeleton className="h-64 bg-erp-line" /></div>
   if (!user) return <Navigate to={`/connexion?redirect=${encodeURIComponent(location.pathname)}`} replace />
   if (!isStaff(user)) return <Forbidden />
   if (user.must_change_credentials) return <ChangePasswordScreen user={user} onLogout={() => logout.mutate()} />
@@ -70,15 +70,15 @@ export function AdminLayout() {
   // Mobile : menu AU-DESSUS du contenu (flex-col). « flex-wrap » écrasait le contenu : avec flex-basis 0,
   // il tenait « en théorie » sur la même ligne que le menu pleine largeur. Écran large : côte à côte.
   return (
-    <div className="flex min-h-screen flex-col bg-[#f4f4f5] text-ink [color-scheme:light] lg:flex-row">
+    <div className="flex min-h-screen flex-col bg-erp-bg text-ink [color-scheme:light] lg:flex-row">
       <nav aria-label="Menu ERP" className="flex w-full flex-col gap-5 bg-ink p-4 text-ivory lg:min-h-screen lg:w-64 lg:shrink-0">
-        <Link to="/admin" title="Tableau de bord" className="flex items-center gap-3 px-1"><Logo variant="icon" /><span className="flex flex-col leading-tight"><span className="font-display text-lg text-gold">Dabo Hair</span><span className="text-xs tracking-[0.2em] text-[#a3a3a3] uppercase">ERP</span></span></Link>
+        <Link to="/admin" title="Tableau de bord" className="flex items-center gap-3 px-1"><Logo variant="icon" /><span className="flex flex-col leading-tight"><span className="font-display text-lg text-gold">Dabo Hair</span><span className="text-xs tracking-[0.2em] text-muted uppercase">ERP</span></span></Link>
         <div className="flex gap-4 overflow-x-auto lg:flex-col lg:gap-5 lg:overflow-visible">
           {menu.map((g) => (
             <div key={g.group} className="flex shrink-0 gap-1 lg:flex-col">
-              <p className="hidden px-3 pb-1 text-[11px] tracking-[0.16em] text-[#a3a3a3] uppercase lg:block">{g.group}</p>
+              <p className="hidden px-3 pb-1 text-[11px] tracking-[0.16em] text-muted uppercase lg:block">{g.group}</p>
               {g.items.map(({ to, label, Icon, end }) => (
-                <NavLink key={to} to={to} end={end} className={({ isActive }) => cn('flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm font-medium whitespace-nowrap', isActive ? 'bg-gold text-ink' : 'text-[#e4e4e7] hover:bg-ink-soft')}>
+                <NavLink key={to} to={to} end={end} className={({ isActive }) => cn('flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm font-medium whitespace-nowrap', isActive ? 'bg-gold text-ink' : 'text-mist hover:bg-ink-soft')}>
                   <Icon className="size-[18px]" aria-hidden="true" />
                   {label}
                 </NavLink>
@@ -87,18 +87,18 @@ export function AdminLayout() {
           ))}
         </div>
         <div className="mt-auto flex flex-col gap-1 border-t border-ink-line pt-4">
-          <Link to="/" className="flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm text-[#e4e4e7] hover:bg-ink-soft"><Store className="size-[18px]" aria-hidden="true" />Voir le site</Link>
-          <button type="button" onClick={() => logout.mutate()} className="flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-left text-sm text-[#e4e4e7] hover:bg-ink-soft">
+          <Link to="/" className="flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm text-mist hover:bg-ink-soft"><Store className="size-[18px]" aria-hidden="true" />Voir le site</Link>
+          <button type="button" onClick={() => logout.mutate()} className="flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-left text-sm text-mist hover:bg-ink-soft">
             <LogOut className="size-[18px]" aria-hidden="true" />Se déconnecter
           </button>
         </div>
       </nav>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4e4e7] bg-white px-6 py-3">
-          <span className="flex items-center gap-2 text-sm text-[#52525b]"><CalendarDays className="size-4" aria-hidden="true" />{new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</span>
+      <div className="erp-light flex min-w-0 flex-1 flex-col">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-erp-line bg-white px-6 py-3">
+          <span className="flex items-center gap-2 text-sm text-erp-muted"><CalendarDays className="size-4" aria-hidden="true" />{new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</span>
           <span className="flex items-center gap-2.5">
             <span className="flex size-9 items-center justify-center rounded-full bg-ink text-sm font-semibold text-gold" aria-hidden="true">{user.first_name.charAt(0)}{user.last_name?.charAt(0)}</span>
-            <span className="flex flex-col text-sm leading-tight"><strong>{user.first_name} {user.last_name}</strong><span className="text-xs text-[#52525b]">{ROLE_LABELS[user.roles[0] ?? ''] ?? user.roles[0]}</span></span>
+            <span className="flex flex-col text-sm leading-tight"><strong>{user.first_name} {user.last_name}</strong><span className="text-xs text-erp-muted">{ROLE_LABELS[user.roles[0] ?? ''] ?? user.roles[0]}</span></span>
           </span>
         </header>
         <main className="flex flex-col gap-6 p-4 sm:p-6">
@@ -111,10 +111,10 @@ export function AdminLayout() {
 
 function Forbidden() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#f4f4f5] p-6 text-center text-ink">
+    <div className="erp-light flex min-h-screen flex-col items-center justify-center gap-4 bg-erp-bg p-6 text-center text-ink">
       <h1 className="font-display text-3xl font-semibold">Accès réservé au personnel</h1>
-      <p className="text-[#52525b]">Votre compte n’a pas accès à l’espace d’administration.</p>
-      <Link to="/compte" className="rounded-full bg-ink px-6 py-3 font-semibold text-ivory">Aller à mon compte</Link>
+      <p className="text-erp-muted">Votre compte n’a pas accès à l’espace d’administration.</p>
+      <Link to="/compte" className="rounded-full bg-gold px-6 py-3 font-semibold text-ink">Aller à mon compte</Link>
     </div>
   )
 }

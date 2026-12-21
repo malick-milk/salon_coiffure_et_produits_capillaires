@@ -334,5 +334,60 @@ Comptes de démonstration (local uniquement) : `admin@dabohair.test` / `admin-da
 - **Requêtes API du test refusées (401)** : Sanctum ne traite une requête comme venant du site (cookie de session) que si elle porte l'en-tête `Referer` ou `Origin` du site. Un navigateur l'envoie toujours ; un appel direct de Playwright non. Le test ajoute l'en-tête, comme le ferait le navigateur. Ce n'est pas une faille : c'est la protection qui fonctionne.
 - **Faux succès du filtre** : le test attendait une commande déjà affichée avant la nouvelle recherche. Il attend maintenant la *disparition* de la commande filtrée.
 - **Journal d'audit illisible** (« Product #8 », « updated ») : ajout de `subject_label` côté API et traduction des actions (« Modification », « Mouvement de stock »).
-- **Bouton désactivé noir sur fond clair** : le style « désactivé » commun était prévu pour le site sombre ; la variante `subtle` a désormais son propre style désactivé.
+- **Bouton désactivé noir sur fond clair** : le style « désactivé » commun était prévu pour le site sombre ; la variante `subtle` a désormais son propre style désactivé. *(Depuis le 21 décembre 2026, l'ERP utilise `erpSubtle` : voir § 16.)*
 - **Caissier et fabrication** : le caissier a `stock.view` et voit donc l'historique des lots, mais pas le formulaire (`production.manage`). C'est voulu : il peut renseigner un client sur la date de péremption d'un lot.
+
+## 16. Les couleurs de l'ERP : palette « ivoire et or » (21 décembre 2026)
+
+La maquette A a été validée le 21 décembre 2026. L'ERP passe du gris froid à un ivoire chaud. L'or est réservé à l'action principale, et le noir reste la couleur de la marque.
+
+### Le principe : une couleur = un jeton nommé par son RÔLE
+
+Toutes les couleurs sont définies dans `frontend/src/index.css` (bloc `@theme`). Avec Tailwind v4, chaque `--color-x` crée automatiquement les classes `bg-x`, `text-x`, `border-x`, etc.
+
+| Jeton | Rôle |
+|---|---|
+| `erp-bg`, `erp-soft`, `erp-tint`, `erp-head` | Fonds : page, zone désactivée, survol, en-tête de tableau |
+| `erp-line`, `erp-line-strong`, `erp-field` | Bordures : carte, séparateur, bord de champ (≥ 3:1) |
+| `erp-strong`, `erp-muted`, `erp-subtle` | Textes secondaires, tous ≥ 4,5:1 |
+| `ok-*`, `bad-*`, `warn-*`, `info-*` | Statuts (succès, erreur, alerte, information) |
+| `badge-*` | Fonds des badges : valeurs de la boutique, redéfinies pour l'ERP dans `.erp-light` |
+
+Changer une teinte de tout l'ERP revient à changer **une ligne**, et le contraste ne se vérifie qu'une fois.
+
+### Les boutons de l'ERP
+
+Les variantes `dark` et `subtle` servent la boutique ; elles sont interdites dans l'ERP.
+
+| Variante | Usage |
+|---|---|
+| `erpPrimary` (or) | **Une seule** action principale par zone : Enregistrer, Filtrer, Publier |
+| `erpDark` (noir) | Actions répétées sur chaque ligne d'un tableau, pour éviter de mettre de l'or partout |
+| `erpSubtle` (blanc bordé) | Actions secondaires : Annuler, Précédent |
+| `danger` | Suppression |
+
+Un bouton désactivé devient beige clair (`erp-soft`), pour qu'on ne le prenne pas pour un bouton actif.
+
+### La zone `.erp-light` : redéfinir des variables pour une zone
+
+Les parties claires de l'ERP portent la classe `erp-light` : la colonne de droite d'`AdminLayout`, l'écran de chargement, le refus d'accès et `ChangePasswordScreen`. Cette classe fait deux choses :
+
+1. **Focus clavier.** Elle passe le contour de focus en or foncé (`gold-text`, environ 6:1). L'or vif ne fait que 1,97:1 sur l'ivoire, or il en faut 3:1.
+2. **Badges.** Elle redéfinit les `--color-badge-*`. Un même composant `Badge` est alors beige chaud dans l'ERP et garde ses couleurs dans la boutique.
+
+C'est la **cascade des variables CSS** : une variable redéfinie sur un élément vaut pour tous ses descendants.
+
+Quand le vrai champ est caché (`sr-only`), par exemple un bouton radio stylé en pastille, c'est l'étiquette qui doit montrer le focus : `has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-text`.
+
+### Les garde-fous
+
+- **`features/admin/erpColors.test.ts`** échoue dans quatre cas :
+  - une couleur hexadécimale, `rgb()` ou une couleur de la palette Tailwind par défaut (`bg-zinc-100`) apparaît dans l'ERP ;
+  - une classe vise un jeton inexistant, que Tailwind ignorerait sans rien dire ;
+  - `variant="dark"` ou `variant="subtle"` est utilisé dans l'ERP ;
+  - le texte de la carte de chaleur passe sous 4,5:1.
+
+  Seules exceptions : les palettes de **données** des graphiques (`SERIES` et `BLUE_RAMP`).
+- **`features/admin/erpFocus.test.ts`** échoue sur un anneau de focus en or vif, ou sur un champ caché dont l'étiquette ne montre pas le focus.
+
+Rapport QA : `docs/qa/2026-12-21-erp-couleurs.md`.

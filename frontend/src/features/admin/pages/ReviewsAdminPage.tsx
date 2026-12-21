@@ -38,7 +38,7 @@ export function ReviewsAdminPage() {
       <Seo title="ERP — Avis clients" />
       <PageHeader title="Avis clients" subtitle="Enquête envoyée par SMS le lendemain de chaque prestation et de chaque livraison" />
       {stats.isError ? <QueryError message={apiErrorMessage(stats.error)} onRetry={() => stats.refetch()} />
-        : stats.isPending ? <Skeleton className="h-28 bg-[#e4e4e7]" />
+        : stats.isPending ? <Skeleton className="h-28 bg-erp-line" />
         : <StatsBlock stats={stats.data} />}
 
       <div role="tablist" aria-label="Filtrer les avis" className="flex flex-wrap gap-2">
@@ -46,7 +46,7 @@ export function ReviewsAdminPage() {
           const count = t.id === 'to_moderate' ? surveys.data?.counts.to_moderate : t.id === 'follow_up' ? surveys.data?.counts.follow_up : undefined
           return (
             <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => { setTab(t.id); setPage(1) }}
-              className={cn('min-h-11 rounded-full border px-4 text-sm font-semibold', tab === t.id ? 'border-ink bg-ink text-ivory' : 'border-[#d4d4d8] bg-white text-ink')}>
+              className={cn('min-h-11 rounded-full border px-4 text-sm font-semibold', tab === t.id ? 'border-ink bg-ink text-ivory' : 'border-erp-line-strong bg-white text-ink')}>
               {t.label}{count ? ` (${count})` : ''}
             </button>
           )
@@ -54,16 +54,16 @@ export function ReviewsAdminPage() {
       </div>
 
       {surveys.isError ? <QueryError message={apiErrorMessage(surveys.error)} onRetry={() => surveys.refetch()} />
-        : surveys.isPending ? <Skeleton className="h-64 bg-[#e4e4e7]" />
-        : surveys.data.data.length === 0 ? <Card><p className="text-sm text-[#52525b]">Rien à traiter ici pour le moment.</p></Card>
+        : surveys.isPending ? <Skeleton className="h-64 bg-erp-line" />
+        : surveys.data.data.length === 0 ? <Card><p className="text-sm text-erp-muted">Rien à traiter ici pour le moment.</p></Card>
         : (
           <div className="flex flex-col gap-3">
             {surveys.data.data.map((s) => <SurveyCard key={s.id} survey={s} />)}
             {surveys.data.meta.last_page > 1 && (
               <div className="flex items-center gap-3">
-                <Button variant="subtle" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Précédent</Button>
-                <span className="text-sm text-[#52525b]">Page {page} / {surveys.data.meta.last_page}</span>
-                <Button variant="subtle" size="sm" disabled={page >= surveys.data.meta.last_page} onClick={() => setPage(page + 1)}>Suivant</Button>
+                <Button variant="erpSubtle" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Précédent</Button>
+                <span className="text-sm text-erp-muted">Page {page} / {surveys.data.meta.last_page}</span>
+                <Button variant="erpSubtle" size="sm" disabled={page >= surveys.data.meta.last_page} onClick={() => setPage(page + 1)}>Suivant</Button>
               </div>
             )}
           </div>
@@ -115,17 +115,17 @@ function SurveyCard({ survey: s }: { survey: AdminSurvey }) {
       <div className="flex flex-col gap-3 text-ink">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-col">
-            <strong>{s.customer_name ?? 'Cliente'} <span className="font-normal text-[#52525b]">· publié sous « {s.public_author} »</span></strong>
-            <span className="text-[13px] text-[#52525b]">{s.subject_label}{s.stylist_name ? ` · ${s.stylist_name}` : ''} · répondu le {dateTime(s.answered_at)}</span>
+            <strong>{s.customer_name ?? 'Cliente'} <span className="font-normal text-erp-muted">· publié sous « {s.public_author} »</span></strong>
+            <span className="text-[13px] text-erp-muted">{s.subject_label}{s.stylist_name ? ` · ${s.stylist_name}` : ''} · répondu le {dateTime(s.answered_at)}</span>
           </div>
           <div className="flex items-center gap-3">
             {s.rating !== null && <Stars rating={s.rating} className="text-gold-text" />}
-            {s.nps !== null && <span className="text-[13px] text-[#52525b]">Recommandation : {s.nps}/10</span>}
-            <span className="rounded-full bg-[#f4f4f5] px-2.5 py-1 text-xs font-semibold">{STATUS_LABELS[s.review_status]}</span>
+            {s.nps !== null && <span className="text-[13px] text-erp-muted">Recommandation : {s.nps}/10</span>}
+            <span className="rounded-full bg-erp-soft px-2.5 py-1 text-xs font-semibold">{STATUS_LABELS[s.review_status]}</span>
           </div>
         </div>
-        {s.comment ? <p className="leading-relaxed">« {s.comment} »</p> : <p className="text-sm text-[#71717a]">Sans commentaire.</p>}
-        {s.reject_reason && <p className="text-sm text-[#7f1d1d]">Refusé : {s.reject_reason}</p>}
+        {s.comment ? <p className="leading-relaxed">« {s.comment} »</p> : <p className="text-sm text-erp-subtle">Sans commentaire.</p>}
+        {s.reject_reason && <p className="text-sm text-bad">Refusé : {s.reject_reason}</p>}
         {error && <Feedback kind="error">{firstError(error)}</Feedback>}
 
         {s.publish_consent && s.review_status !== 'rejected' && (
@@ -141,7 +141,7 @@ function SurveyCard({ survey: s }: { survey: AdminSurvey }) {
                     <option value="">Motif du refus…</option>
                     {REJECT_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
                   </AdminSelect>
-                  <Button type="button" size="sm" variant="subtle" disabled={!rejectReason || moderate.isPending}
+                  <Button type="button" size="sm" variant="erpSubtle" disabled={!rejectReason || moderate.isPending}
                     onClick={() => moderate.mutate({ id: s.id, decision: 'reject', reject_reason: rejectReason })}>Refuser</Button>
                 </>
               )}
@@ -150,7 +150,7 @@ function SurveyCard({ survey: s }: { survey: AdminSurvey }) {
         )}
 
         {s.needs_follow_up && (
-          <form className="flex flex-col gap-2 rounded-xl bg-[#fff7e6] p-3" onSubmit={(e) => { e.preventDefault(); followUp.mutate({ id: s.id, note }) }}>
+          <form className="flex flex-col gap-2 rounded-xl bg-warn-soft p-3" onSubmit={(e) => { e.preventDefault(); followUp.mutate({ id: s.id, note }) }}>
             <p className="flex items-center gap-2 text-sm font-semibold text-gold-text">
               <Phone className="size-4" aria-hidden="true" /> À rappeler : {s.customer_phone ? <a href={`tel:${s.customer_phone}`} className="underline">{s.customer_phone}</a> : 'pas de numéro'}
             </p>
@@ -161,7 +161,7 @@ function SurveyCard({ survey: s }: { survey: AdminSurvey }) {
             </div>
           </form>
         )}
-        {s.follow_up_done_at && <p className="text-sm text-[#14532d]">Rappelée le {dateTime(s.follow_up_done_at)} : {s.follow_up_note}</p>}
+        {s.follow_up_done_at && <p className="text-sm text-ok">Rappelée le {dateTime(s.follow_up_done_at)} : {s.follow_up_note}</p>}
       </div>
     </Card>
   )

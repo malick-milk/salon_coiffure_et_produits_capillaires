@@ -71,7 +71,7 @@ export function EditProductPage() {
   const product = products.data?.find((p) => p.id === id)
 
   if (products.isError) return <QueryError message={apiErrorMessage(products.error)} onRetry={() => products.refetch()} />
-  if (products.isPending) return <Skeleton className="h-96 bg-[#e4e4e7]" />
+  if (products.isPending) return <Skeleton className="h-96 bg-erp-line" />
   if (!product) return <Feedback kind="error">Ce produit n’existe pas (ou plus). <Link to="/admin/produits" className="underline">Retour aux produits</Link></Feedback>
   // key : si on passe d'un produit à un autre, le formulaire repart des bonnes valeurs
   return <EditProductForm key={product.id} product={product} />
@@ -116,12 +116,12 @@ function EditProductForm({ product }: { product: AdminProduct }) {
   return (
     <>
       <Seo title={`ERP — Modifier ${label(product)}`} />
-      <nav aria-label="Fil d'Ariane" className="text-sm text-[#52525b]"><Link to="/admin/produits" className="underline">Produits et stock</Link> / Modifier</nav>
+      <nav aria-label="Fil d'Ariane" className="text-sm text-erp-muted"><Link to="/admin/produits" className="underline">Produits et stock</Link> / Modifier</nav>
       <PageHeader
         title={`Modifier · ${label(product)}`}
         actions={<>
-          <Button asChild variant="subtle"><Link to="/admin/produits">Annuler</Link></Button>
-          <Button type="submit" form="edit-product" variant="dark" disabled={!dirty || !ready || update.isPending}>{update.isPending ? 'Enregistrement…' : 'Enregistrer les modifications'}</Button>
+          <Button asChild variant="erpSubtle"><Link to="/admin/produits">Annuler</Link></Button>
+          <Button type="submit" form="edit-product" variant="erpPrimary" disabled={!dirty || !ready || update.isPending}>{update.isPending ? 'Enregistrement…' : 'Enregistrer les modifications'}</Button>
         </>}
       />
       {error && <Feedback kind="error">{error}</Feedback>}
@@ -131,22 +131,22 @@ function EditProductForm({ product }: { product: AdminProduct }) {
           <form id="edit-product" onSubmit={submit} className="flex min-w-0 flex-col gap-5">
             <Card title="1. Origine du produit">
               {locked ? (
-                <div className="flex items-start justify-between gap-3 rounded-xl border border-[#d4d4d8] p-4">
+                <div className="flex items-start justify-between gap-3 rounded-xl border border-erp-line-strong p-4">
                   <span className="flex flex-col gap-1">
                     <strong className="text-[15px] text-ink">{product.origin === 'resold' ? 'Acheté et revendu' : 'Fabriqué par Dabo Hair'}</strong>
-                    <span className="text-sm text-[#52525b]">Ne peut plus changer : du stock est déjà entré par {product.origin === 'resold' ? 'une réception d’achat' : 'un lot fabriqué'} (le stock et le coût en dépendent).</span>
+                    <span className="text-sm text-erp-muted">Ne peut plus changer : du stock est déjà entré par {product.origin === 'resold' ? 'une réception d’achat' : 'un lot fabriqué'} (le stock et le coût en dépendent).</span>
                   </span>
-                  <span className="shrink-0 rounded-full border border-[#d4d4d8] px-2.5 py-0.5 text-xs text-[#52525b]">verrouillé</span>
+                  <span className="shrink-0 rounded-full border border-erp-line-strong px-2.5 py-0.5 text-xs text-erp-muted">verrouillé</span>
                 </div>
               ) : (
                 <fieldset className="grid gap-3 sm:grid-cols-2">
                   <legend className="sr-only">Origine du produit</legend>
                   {(['made', 'resold'] as const).map((value) => (
-                    <label key={value} className={cn('flex cursor-pointer gap-3 rounded-xl border p-4', form.origin === value ? 'border-2 border-gold bg-[#fffbeb]' : 'border-[#d4d4d8]')}>
+                    <label key={value} className={cn('flex cursor-pointer gap-3 rounded-xl border p-4', form.origin === value ? 'border-2 border-gold bg-warn-tint' : 'border-erp-line-strong')}>
                       <input type="radio" name="origin" value={value} checked={form.origin === value} onChange={() => set('origin')(value)} className="mt-1 size-[18px] accent-ink" />
                       <span className="flex flex-col gap-1">
                         <strong className="text-[15px] text-ink">{value === 'made' ? 'Fabriqué par Dabo Hair' : 'Acheté et revendu'}</strong>
-                        <span className="text-sm text-[#52525b]">Modifiable tant qu’aucun {value === 'made' ? 'lot' : 'achat'} n’est enregistré</span>
+                        <span className="text-sm text-erp-muted">Modifiable tant qu’aucun {value === 'made' ? 'lot' : 'achat'} n’est enregistré</span>
                       </span>
                     </label>
                   ))}
@@ -178,23 +178,23 @@ function EditProductForm({ product }: { product: AdminProduct }) {
                 {locked ? (
                   <div className="flex flex-col gap-1.5">
                     <span className="text-sm font-medium text-ink">Coût de revient actuel</span>
-                    <span className="rounded-lg border border-dashed border-[#a1a1aa] bg-[#fafafa] px-3 py-2.5">{product.cost_price !== null ? `${product.cost_price.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} F` : '—'}</span>
-                    <span className="text-xs text-[#52525b]">{product.origin === 'resold' ? 'Moyenne des réceptions d’achat' : 'Moyenne des lots fabriqués'} : il se met à jour tout seul</span>
+                    <span className="rounded-lg border border-dashed border-erp-field bg-erp-tint px-3 py-2.5">{product.cost_price !== null ? `${product.cost_price.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} F` : '—'}</span>
+                    <span className="text-xs text-erp-muted">{product.origin === 'resold' ? 'Moyenne des réceptions d’achat' : 'Moyenne des lots fabriqués'} : il se met à jour tout seul</span>
                   </div>
                 ) : (
                   <div className="flex flex-col gap-1.5">
                     <AdminField label="Coût de revient (F)" htmlFor="ep-cost"><AdminInput id="ep-cost" type="number" min={0} step={50} value={form.cost} onChange={(e) => set('cost')(e.target.value)} aria-describedby="ep-cost-aide" /></AdminField>
-                    <span id="ep-cost-aide" className="text-xs text-[#52525b]">Se verrouille au premier {form.origin === 'resold' ? 'achat' : 'lot'} enregistré</span>
+                    <span id="ep-cost-aide" className="text-xs text-erp-muted">Se verrouille au premier {form.origin === 'resold' ? 'achat' : 'lot'} enregistré</span>
                   </div>
                 )}
                 <AdminField label="Prix de vente (F CFA)" htmlFor="ep-price"><AdminInput id="ep-price" type="number" min={0} step={100} value={form.price} onChange={(e) => set('price')(e.target.value)} required /></AdminField>
                 <div className="flex flex-col gap-1.5">
                   <AdminField label="Prix barré (facultatif)" htmlFor="ep-compare"><AdminInput id="ep-compare" type="number" min={1} step={100} value={form.compareAt} onChange={(e) => set('compareAt')(e.target.value)} aria-describedby="ep-compare-aide" /></AdminField>
-                  <span id="ep-compare-aide" className="text-xs text-[#52525b]">Ancien prix, affiché barré sur le site</span>
+                  <span id="ep-compare-aide" className="text-xs text-erp-muted">Ancien prix, affiché barré sur le site</span>
                 </div>
               </div>
               {after && (
-                <p aria-live="polite" className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3.5 text-[15px] ${after.loss ? 'border-[#fca5a5] bg-[#fef2f2] text-[#b91c1c]' : 'border-[#86efac] bg-[#f0fdf4] text-[#14532d]'}`}>
+                <p aria-live="polite" className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3.5 text-[15px] ${after.loss ? 'border-bad-line bg-bad-tint text-bad-strong' : 'border-ok-line bg-ok-tint text-ok'}`}>
                   <span>{after.loss ? 'Attention : vendu à perte' : marginChanged ? 'Marge par unité (nouveau prix)' : 'Marge par unité'}</span>
                   <strong>
                     {after.loss ? `${formatPrice(-after.amount)} de perte par unité` : `${formatPrice(after.amount)} · ${after.rate.toLocaleString('fr-FR')} %`}
@@ -237,12 +237,12 @@ function EditProductForm({ product }: { product: AdminProduct }) {
               }} />
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
-              <dt className="text-[#52525b]">Référence (ne change pas)</dt><dd className="text-right">{product.sku}</dd>
-              <dt className="text-[#52525b]">Adresse (ne change pas)</dt><dd className="text-right break-all">/produits/{product.slug}</dd>
-              <dt className="text-[#52525b]">Stock</dt>
+              <dt className="text-erp-muted">Référence (ne change pas)</dt><dd className="text-right">{product.sku}</dd>
+              <dt className="text-erp-muted">Adresse (ne change pas)</dt><dd className="text-right break-all">/produits/{product.slug}</dd>
+              <dt className="text-erp-muted">Stock</dt>
               <dd className="text-right">{product.stock_quantity} · <Link to="/admin/produits" state={{ stockOf: product.id }} className="text-gold-text underline">gérer le stock</Link></dd>
-              <dt className="text-[#52525b]">Statut</dt>
-              <dd className={`text-right ${product.is_active ? 'text-[#14532d]' : 'text-[#52525b]'}`}>{product.is_active ? 'En vente' : 'Brouillon (invisible)'}</dd>
+              <dt className="text-erp-muted">Statut</dt>
+              <dd className={`text-right ${product.is_active ? 'text-ok' : 'text-erp-muted'}`}>{product.is_active ? 'En vente' : 'Brouillon (invisible)'}</dd>
             </dl>
           </Card>
           <History productId={product.id} />
@@ -279,11 +279,11 @@ function History({ productId }: { productId: number }) {
   const history = useProductHistory(productId)
   return (
     <Card title="Dernières modifications">
-      {history.isPending ? <Skeleton className="h-16 bg-[#e4e4e7]" />
-        : history.isError ? <p className="text-sm text-[#52525b]">Historique indisponible.</p>
-          : history.data.length === 0 ? <p className="text-sm text-[#52525b]">Aucune modification pour l’instant.</p> : (
+      {history.isPending ? <Skeleton className="h-16 bg-erp-line" />
+        : history.isError ? <p className="text-sm text-erp-muted">Historique indisponible.</p>
+          : history.data.length === 0 ? <p className="text-sm text-erp-muted">Aucune modification pour l’instant.</p> : (
             <ul className="flex flex-col gap-1.5 text-sm">
-              {history.data.map((e) => <li key={e.id}><span className="text-[#52525b]">{e.created_at ? dateTime(e.created_at) : ''} · {e.causer}</span> · {describeEntry(e)}</li>)}
+              {history.data.map((e) => <li key={e.id}><span className="text-erp-muted">{e.created_at ? dateTime(e.created_at) : ''} · {e.causer}</span> · {describeEntry(e)}</li>)}
             </ul>
           )}
       <Link to="/admin/audit" className="text-sm text-gold-text underline">Tout est dans le Journal d’audit</Link>

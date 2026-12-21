@@ -62,22 +62,22 @@ export function StylistsPage() {
       {done && <Feedback kind="success">{done}</Feedback>}
       {toggle.isError && <Feedback kind="error">{firstError(toggle.error)}</Feedback>}
       {stylists.isError ? <QueryError message={apiErrorMessage(stylists.error)} onRetry={() => stylists.refetch()} />
-        : stylists.isPending ? <Skeleton className="h-64 bg-[#e4e4e7]" /> : (
+        : stylists.isPending ? <Skeleton className="h-64 bg-erp-line" /> : (
           <>
             <Card>
-              {rows.length === 0 ? <p className="text-sm text-[#52525b]">Aucune coiffeuse. Une coiffeuse est créée avec « Nouvel employé » dans Contrats et RH.</p> : (<>
+              {rows.length === 0 ? <p className="text-sm text-erp-muted">Aucune coiffeuse. Une coiffeuse est créée avec « Nouvel employé » dans Contrats et RH.</p> : (<>
                 {/* Téléphone : une carte par coiffeuse, tout visible sans défiler de côté (rapport QA du 20 décembre 2026) */}
-                <ul className="flex flex-col divide-y divide-[#e4e4e7] lg:hidden">
+                <ul className="flex flex-col divide-y divide-erp-line lg:hidden">
                   {rows.map((s) => (
                     <li key={s.id} className="flex flex-col gap-3 py-4">
                       <span className="flex items-center gap-2.5">
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-semibold text-gold" aria-hidden="true">{initials(s.display_name)}</span>
-                        <span className="flex flex-col"><strong>{s.display_name}</strong><span className="text-xs text-[#52525b]">{servicesText(s)}</span></span>
+                        <span className="flex flex-col"><strong>{s.display_name}</strong><span className="text-xs text-erp-muted">{servicesText(s)}</span></span>
                       </span>
                       <StateCell stylist={s} />
                       <span className="flex flex-wrap items-center gap-3">
                         <VisibilitySwitch stylist={s} busy={toggle.isPending} onToggle={() => onToggle(s)} />
-                        <Button variant="subtle" size="sm" onClick={() => { setDone(null); setDeclaring(s) }}>Déclarer une absence<span className="sr-only"> pour {s.display_name}</span></Button>
+                        <Button variant="erpSubtle" size="sm" onClick={() => { setDone(null); setDeclaring(s) }}>Déclarer une absence<span className="sr-only"> pour {s.display_name}</span></Button>
                       </span>
                     </li>
                   ))}
@@ -95,7 +95,7 @@ export function StylistsPage() {
                       <td className="text-sm">{servicesText(s)}</td>
                       <td><StateCell stylist={s} /></td>
                       <td><VisibilitySwitch stylist={s} busy={toggle.isPending} onToggle={() => onToggle(s)} /></td>
-                      <td className="text-right"><Button variant="subtle" size="sm" onClick={() => { setDone(null); setDeclaring(s) }}>Déclarer une absence<span className="sr-only"> pour {s.display_name}</span></Button></td>
+                      <td className="text-right"><Button variant="erpSubtle" size="sm" onClick={() => { setDone(null); setDeclaring(s) }}>Déclarer une absence<span className="sr-only"> pour {s.display_name}</span></Button></td>
                     </tr>
                   ))}
                 </Table>
@@ -119,7 +119,7 @@ function VisibilitySwitch({ stylist: s, busy, onToggle }: { stylist: StylistAdmi
   return (
     <button type="button" role="switch" aria-checked={s.is_active} disabled={busy} aria-label={`${s.display_name} visible sur le site`} onClick={onToggle}
       className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-      <span className={cn('relative h-6 w-11 rounded-full transition-colors', s.is_active ? 'bg-[#166534]' : 'bg-[#a1a1aa]')}>
+      <span className={cn('relative h-6 w-11 rounded-full transition-colors', s.is_active ? 'bg-ok-strong' : 'bg-erp-field')}>
         <span className={cn('absolute top-0.5 size-5 rounded-full bg-white transition-all', s.is_active ? 'left-[22px]' : 'left-0.5')} />
       </span>
       {s.is_active ? 'Visible' : 'Masquée'}
@@ -134,9 +134,9 @@ function StateCell({ stylist: s }: { stylist: StylistAdminRow }) {
   return (
     <div className="flex flex-col gap-1 text-sm">
       {next ? <Badge tone={s.absent_now ? 'warning' : 'info'} className="self-start">{absenceText(next)}</Badge> : <Badge tone={s.is_active ? 'success' : 'neutral'} className="self-start">{s.is_active ? 'Disponible' : 'Pas réservable'}</Badge>}
-      {next && <span className="text-xs text-[#52525b]">{next.reason ? REASON_LABEL[next.reason] : 'Absence'}{s.absent_now ? ' · masquée sur le site pendant l’absence' : ''}</span>}
-      {!next && !s.is_active && <span className="text-xs text-[#52525b]">Masquée : pas encore réservable par les clientes</span>}
-      {s.absences.length > 1 && <span className="text-xs text-[#52525b]">+ {s.absences.length - 1} autre{s.absences.length > 2 ? 's' : ''} absence{s.absences.length > 2 ? 's' : ''} prévue{s.absences.length > 2 ? 's' : ''}</span>}
+      {next && <span className="text-xs text-erp-muted">{next.reason ? REASON_LABEL[next.reason] : 'Absence'}{s.absent_now ? ' · masquée sur le site pendant l’absence' : ''}</span>}
+      {!next && !s.is_active && <span className="text-xs text-erp-muted">Masquée : pas encore réservable par les clientes</span>}
+      {s.absences.length > 1 && <span className="text-xs text-erp-muted">+ {s.absences.length - 1} autre{s.absences.length > 2 ? 's' : ''} absence{s.absences.length > 2 ? 's' : ''} prévue{s.absences.length > 2 ? 's' : ''}</span>}
       {next && !confirming && (
         <button type="button" onClick={() => setConfirming(true)} className="min-h-11 self-start text-sm font-semibold text-gold-text underline">
           Retirer cette absence<span className="sr-only"> de {s.display_name}</span>
@@ -145,8 +145,8 @@ function StateCell({ stylist: s }: { stylist: StylistAdminRow }) {
       {next && confirming && (
         <span className="flex flex-wrap items-center gap-2">
           <span className="text-xs">Elle redevient réservable ces jours-là.</span>
-          <Button variant="dark" size="sm" disabled={remove.isPending} onClick={() => remove.mutate(next.id, { onSettled: () => setConfirming(false) })}>Oui, retirer<span className="sr-only"> l’absence de {s.display_name}</span></Button>
-          <Button variant="subtle" size="sm" onClick={() => setConfirming(false)}>Non</Button>
+          <Button variant="erpDark" size="sm" disabled={remove.isPending} onClick={() => remove.mutate(next.id, { onSettled: () => setConfirming(false) })}>Oui, retirer<span className="sr-only"> l’absence de {s.display_name}</span></Button>
+          <Button variant="erpSubtle" size="sm" onClick={() => setConfirming(false)}>Non</Button>
         </span>
       )}
     </div>
@@ -192,8 +192,8 @@ function AbsenceForm({ stylist, onClose, onSaved }: { stylist: StylistAdminRow; 
             <legend className="mb-2 text-sm font-semibold">Motif</legend>
             <div className="flex flex-wrap gap-2">
               {REASONS.map((r) => (
-                <label key={r.value} className={cn('flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold',
-                  reason === r.value ? 'border-ink bg-ink font-semibold text-white' : 'border-[#d4d4d8] bg-white')}>
+                <label key={r.value} className={cn('flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-text',
+                  reason === r.value ? 'border-ink bg-ink font-semibold text-white' : 'border-erp-line-strong bg-white')}>
                   <input type="radio" name={`${p}-reason`} value={r.value} checked={reason === r.value} onChange={() => setReason(r.value)} className="sr-only" />
                   {r.label}
                 </label>
@@ -205,7 +205,7 @@ function AbsenceForm({ stylist, onClose, onSaved }: { stylist: StylistAdminRow; 
             <AdminField label="Au (inclus)" htmlFor={`${p}-to`}><AdminInput id={`${p}-to`} type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></AdminField>
           </div>
           <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
-            <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} className="size-5 accent-[#18181b]" />
+            <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} className="size-5 accent-ink" />
             <span>Toute la journée</span>
           </label>
           {!allDay && (
@@ -214,11 +214,11 @@ function AbsenceForm({ stylist, onClose, onSaved }: { stylist: StylistAdminRow; 
               <AdminField label="À" htmlFor={`${p}-end`}><AdminInput id={`${p}-end`} type="time" step={900} value={end} onChange={(e) => setEnd(e.target.value)} /></AdminField>
             </div>
           )}
-          <p className="text-[13px] text-[#52525b]">Le motif reste dans l’ERP : les clientes voient seulement que la coiffeuse n’est pas disponible ces jours-là. Elle revient toute seule dans la réservation après la date de fin.</p>
+          <p className="text-[13px] text-erp-muted">Le motif reste dans l’ERP : les clientes voient seulement que la coiffeuse n’est pas disponible ces jours-là. Elle revient toute seule dans la réservation après la date de fin.</p>
           {error && <div ref={errorBox} tabIndex={-1} className="outline-none"><Feedback kind="error">{error}</Feedback></div>}
           <div className="flex flex-wrap gap-2.5">
-            <Button type="submit" variant="dark" size="sm" disabled={add.isPending}>{add.isPending ? 'Enregistrement…' : 'Enregistrer l’absence'}</Button>
-            <Button type="button" variant="subtle" size="sm" onClick={onClose}>Fermer</Button>
+            <Button type="submit" variant="erpPrimary" size="sm" disabled={add.isPending}>{add.isPending ? 'Enregistrement…' : 'Enregistrer l’absence'}</Button>
+            <Button type="button" variant="erpSubtle" size="sm" onClick={onClose}>Fermer</Button>
           </div>
         </form>
       </Card>
@@ -237,30 +237,30 @@ function BookingsToHandle({ bookings, onDone }: { bookings: ToHandle[]; onDone: 
 
   return (
     <Card title={`${bookings.length} rendez-vous pendant une absence`}>
-      <p className="text-[13px] text-[#52525b]">Ils ne sont pas annulés tout seuls. Pour chacun : le confier à une autre coiffeuse libre (la cliente reçoit le nom de sa nouvelle coiffeuse), ou l’annuler (elle est prévenue avec le motif « coiffeuse indisponible »). Le vrai motif n’est jamais envoyé.</p>
+      <p className="text-[13px] text-erp-muted">Ils ne sont pas annulés tout seuls. Pour chacun : le confier à une autre coiffeuse libre (la cliente reçoit le nom de sa nouvelle coiffeuse), ou l’annuler (elle est prévenue avec le motif « coiffeuse indisponible »). Le vrai motif n’est jamais envoyé.</p>
       {error && <Feedback kind="error">{firstError(error)}</Feedback>}
-      <ul className="flex flex-col divide-y divide-[#e4e4e7]">
+      <ul className="flex flex-col divide-y divide-erp-line">
         {bookings.map((b) => (
           <li key={b.reference} className="flex flex-col gap-2 py-3">
-            <span className="text-sm"><strong className="first-letter:uppercase">{slotLabel(b.starts_at)}</strong> · {b.customer_name}<br /><span className="text-[#52525b]">{b.service_name} · avec {b.stylist}</span></span>
+            <span className="text-sm"><strong className="first-letter:uppercase">{slotLabel(b.starts_at)}</strong> · {b.customer_name}<br /><span className="text-erp-muted">{b.service_name} · avec {b.stylist}</span></span>
             {confirmCancel === b.reference ? (
-              <div className="flex flex-col gap-2 rounded-xl border border-[#fecaca] bg-[#fef2f2] p-3 text-sm">
+              <div className="flex flex-col gap-2 rounded-xl border border-bad-line bg-bad-tint p-3 text-sm">
                 <span>La cliente recevra : « {CANCEL_REASON} »</span>
                 <span className="flex flex-wrap gap-2">
                   <Button variant="danger" size="sm" disabled={busy} onClick={() => cancel.mutate({ reference: b.reference, reason: CANCEL_REASON }, { onSuccess: () => { setConfirmCancel(null); onDone(`Rendez-vous de ${b.customer_name} annulé, la cliente est prévenue.`) } })}>Annuler le rendez-vous</Button>
-                  <Button variant="subtle" size="sm" onClick={() => setConfirmCancel(null)}>Garder</Button>
+                  <Button variant="erpSubtle" size="sm" onClick={() => setConfirmCancel(null)}>Garder</Button>
                 </span>
               </div>
             ) : (
               <span className="flex flex-wrap gap-2">
                 {b.free_stylists.map((s) => (
-                  <Button key={s.id} variant="dark" size="sm" disabled={busy}
+                  <Button key={s.id} variant="erpDark" size="sm" disabled={busy}
                     onClick={() => reassign.mutate({ reference: b.reference, stylist_id: s.id }, { onSuccess: () => onDone(`Rendez-vous de ${b.customer_name} confié à ${s.name}, la cliente est prévenue.`) })}>
                     Confier à {s.name}
                   </Button>
                 ))}
-                {b.free_stylists.length === 0 && <span className="self-center text-xs text-[#52525b]">Aucune autre coiffeuse libre à cette heure pour cette prestation.</span>}
-                <Button variant="subtle" size="sm" disabled={busy} onClick={() => { cancel.reset(); setConfirmCancel(b.reference) }}>Annuler<span className="sr-only"> le rendez-vous de {b.customer_name}</span></Button>
+                {b.free_stylists.length === 0 && <span className="self-center text-xs text-erp-muted">Aucune autre coiffeuse libre à cette heure pour cette prestation.</span>}
+                <Button variant="erpSubtle" size="sm" disabled={busy} onClick={() => { cancel.reset(); setConfirmCancel(b.reference) }}>Annuler<span className="sr-only"> le rendez-vous de {b.customer_name}</span></Button>
               </span>
             )}
           </li>

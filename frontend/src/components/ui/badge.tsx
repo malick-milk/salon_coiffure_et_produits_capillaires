@@ -7,11 +7,12 @@ const badgeVariants = cva('inline-flex items-center gap-1.5 rounded-full px-3 py
   variants: {
     tone: {
       gold: 'bg-gold text-ink',
-      warning: 'bg-[#fff4d6] text-gold-text',
-      neutral: 'bg-[#e4e4e7] text-[#3f3f46]',
-      success: 'bg-[#dff3e4] text-[#14532d]',
-      info: 'bg-[#dcebff] text-[#0b3d91]',
-      danger: 'bg-[#fde2e2] text-[#7f1d1d]',
+      // Fonds `badge-*` : valeurs boutique, redéfinies pour l'ERP dans `.erp-light` (index.css)
+      warning: 'bg-badge-warn text-gold-text',
+      neutral: 'bg-badge-neutral text-badge-neutral-text',
+      success: 'bg-badge-ok text-ok',
+      info: 'bg-badge-info text-info',
+      danger: 'bg-badge-bad text-bad',
     },
   },
   defaultVariants: { tone: 'neutral' },

@@ -41,20 +41,20 @@ function Stat({ label, value, current, previous, upIsGood = true, points = false
   const good = d === null || d === 0 ? null : (d > 0) === upIsGood
   const Icon = d === null || d === 0 ? Minus : d > 0 ? ArrowUpRight : ArrowDownRight
   return (
-    <div className="flex flex-col gap-1.5 rounded-2xl border border-[#e4e4e7] bg-white p-5">
-      <span className="text-[13px] font-medium text-[#52525b]">{label}</span>
+    <div className="flex flex-col gap-1.5 rounded-2xl border border-erp-line bg-white p-5">
+      <span className="text-[13px] font-medium text-erp-muted">{label}</span>
       <strong className="text-[26px] leading-tight font-semibold text-ink">{value}</strong>
-      <span className={cn('flex items-center gap-1 text-[13px] font-medium', good === null ? 'text-[#52525b]' : good ? 'text-[#14532d]' : 'text-[#b91c1c]')}>
+      <span className={cn('flex items-center gap-1 text-[13px] font-medium', good === null ? 'text-erp-muted' : good ? 'text-ok' : 'text-bad-strong')}>
         <Icon className="size-4" aria-hidden="true" />
         {d === null ? 'Pas de comparaison' : `${d > 0 ? '+' : ''}${d.toLocaleString('fr-FR')}${points ? ' pt' : ' %'} vs période précédente`}
       </span>
-      {hint && <span className="text-xs text-[#71717a]">{hint}</span>}
+      {hint && <span className="text-xs text-erp-subtle">{hint}</span>}
     </div>
   )
 }
 
 const STOCK_STATUS: Record<StockStatus, { label: string; tone: 'warning' | 'neutral' | 'success' | 'info'; Icon: typeof AlertTriangle; className?: string }> = {
-  out_of_stock: { label: 'Rupture', tone: 'neutral', Icon: PackageX, className: 'bg-[#fde2e2] text-[#7f1d1d]' },
+  out_of_stock: { label: 'Rupture', tone: 'neutral', Icon: PackageX, className: 'bg-bad-soft text-bad' },
   below_threshold: { label: 'Sous le seuil', tone: 'warning', Icon: OctagonAlert },
   cover_under_14_days: { label: 'Rupture sous 14 j', tone: 'warning', Icon: AlertTriangle },
   slow_moving: { label: 'Faible rotation', tone: 'info', Icon: Snail },
@@ -86,30 +86,30 @@ export function AnalyticsPage() {
             const active = from === daysAgo(p.days - 1) && to === iso(new Date())
             return (
               <button key={p.days} type="button" aria-pressed={active} onClick={() => setPeriod(daysAgo(p.days - 1), iso(new Date()))}
-                className={cn('min-h-11 rounded-full border px-4 text-sm font-semibold', active ? 'border-ink bg-ink text-ivory' : 'border-[#d4d4d8] bg-white text-ink hover:bg-[#f4f4f5]')}>
+                className={cn('min-h-11 rounded-full border px-4 text-sm font-semibold', active ? 'border-ink bg-ink text-ivory' : 'border-erp-line-strong bg-white text-ink hover:bg-erp-soft')}>
                 {p.label}
               </button>
             )
           })}
         </div>
-        <label className="flex flex-col gap-1 text-xs font-semibold text-[#3f3f46]">Du
+        <label className="flex flex-col gap-1 text-xs font-semibold text-erp-strong">Du
           <AdminInput type="date" value={from} max={to} onChange={(e) => e.target.value && setPeriod(e.target.value, to)} className="min-h-11 w-40" />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-semibold text-[#3f3f46]">Au
+        <label className="flex flex-col gap-1 text-xs font-semibold text-erp-strong">Au
           <AdminInput type="date" value={to} min={from} max={iso(new Date())} onChange={(e) => e.target.value && setPeriod(from, e.target.value)} className="min-h-11 w-40" />
         </label>
-        {isFetching && !isPending && <span role="status" className="pb-3 text-xs text-[#71717a]">Mise à jour…</span>}
+        {isFetching && !isPending && <span role="status" className="pb-3 text-xs text-erp-subtle">Mise à jour…</span>}
       </div>
 
       {isError ? <QueryError message={apiErrorMessage(error)} onRetry={() => refetch()} />
-        : isPending ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-32 bg-[#e4e4e7]" />)}</div>
+        : isPending ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-32 bg-erp-line" />)}</div>
         : (
           // Pendant un rechargement, l'écran précédent reste visible, estompé : pas de saut de mise en page
           <div className={cn('flex flex-col gap-5 transition-opacity', isFetching && 'opacity-60')}>
             <Kpis current={data.kpis.current} previous={data.kpis.previous} />
 
             {data.data_quality.products_without_cost.length > 0 && (
-              <p className="flex items-start gap-2.5 rounded-xl bg-[#fff4d6] px-4 py-3 text-sm text-[#5c4300]">
+              <p className="flex items-start gap-2.5 rounded-xl bg-warn-soft px-4 py-3 text-sm text-gold-text">
                 <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span>
                   Coût de revient inconnu pour : <strong>{data.data_quality.products_without_cost.join(', ')}</strong>. Leur marge n’est pas comptée
@@ -120,7 +120,7 @@ export function AnalyticsPage() {
             )}
 
             <Card title="Évolution du chiffre d’affaires" actions={<Legend items={[{ label: 'Produits', color: SERIES.products }, { label: 'Prestations', color: SERIES.services }]} />}>
-              <p className="-mt-2 text-[13px] text-[#52525b]">
+              <p className="-mt-2 text-[13px] text-erp-muted">
                 Par {data.period.granularity === 'day' ? 'jour' : data.period.granularity === 'week' ? 'semaine' : 'mois'}, du {formatLongDate(data.period.from)} au {formatLongDate(data.period.to)}.
               </p>
               <RevenueChart data={data.series} granularity={data.period.granularity} />
@@ -130,7 +130,7 @@ export function AnalyticsPage() {
 
             <div className="grid gap-5 xl:grid-cols-2">
               <Card title="Produits les plus vendus">
-                {data.top_products.length === 0 ? <p className="text-sm text-[#52525b]">Aucune vente payée sur la période.</p> : (
+                {data.top_products.length === 0 ? <p className="text-sm text-erp-muted">Aucune vente payée sur la période.</p> : (
                   <>
                     <TopProductsChart data={data.top_products} />
                     <DataTable summary="Voir les données (unités et marge)" head={['Produit', 'Unités', 'CA', 'Marge brute', 'Taux']}
@@ -139,13 +139,13 @@ export function AnalyticsPage() {
                 )}
               </Card>
               <Card title="Affluence au salon">
-                <p className="-mt-2 text-[13px] text-[#52525b]">Rendez-vous (hors annulations) par jour et heure de début : utile pour planifier les coiffeuses.</p>
+                <p className="-mt-2 text-[13px] text-erp-muted">Rendez-vous (hors annulations) par jour et heure de début : utile pour planifier les coiffeuses.</p>
                 <BookingHeatmap data={data.booking_heatmap} />
               </Card>
             </div>
 
             <Card title="Stock : rotation et prévision de rupture">
-              <p className="-mt-2 text-[13px] text-[#52525b]">
+              <p className="-mt-2 text-[13px] text-erp-muted">
                 Couverture = stock actuel ÷ ventes moyennes par jour sur 90 jours. Rotation = unités vendues ÷ stock moyen de la période.
               </p>
               <Table head={['Produit', 'Stock', 'Vendus (période)', 'Demande / jour', 'Couverture', 'Rupture estimée', 'Rotation', 'Valeur immobilisée', 'Statut']} minWidth={960}>
@@ -154,7 +154,7 @@ export function AnalyticsPage() {
                   return (
                     <tr key={s.product_id} className="tabular-nums">
                       <td className="font-semibold">{s.name}</td>
-                      <td>{s.stock} <span className="text-xs text-[#71717a]">/ seuil {s.threshold}</span></td>
+                      <td>{s.stock} <span className="text-xs text-erp-subtle">/ seuil {s.threshold}</span></td>
                       <td>{s.units_sold}</td>
                       <td>{s.avg_daily_demand.toLocaleString('fr-FR')}</td>
                       <td>{s.days_of_cover === null ? '—' : `${s.days_of_cover} j`}</td>
@@ -170,14 +170,14 @@ export function AnalyticsPage() {
 
             <div className="grid gap-5 xl:grid-cols-[3fr_2fr]">
               <Card title="Meilleurs clients de la période">
-                {data.top_customers.length === 0 ? <p className="text-sm text-[#52525b]">Aucun achat sur la période.</p> : (
+                {data.top_customers.length === 0 ? <p className="text-sm text-erp-muted">Aucun achat sur la période.</p> : (
                   <Table head={['Client', 'Dépensé (période)', 'Visites', 'Valeur vie client', 'Dernière visite']} minWidth={560}>
                     {data.top_customers.map((c) => (
                       <tr key={c.customer_id} className="tabular-nums">
                         <td><span className="font-semibold">{c.name}</span>{c.type === 'reseller' && <Badge tone="info" className="ml-2">Revendeur</Badge>}</td>
                         <td className="font-semibold">{formatPrice(c.period_spent)}</td>
                         <td>{c.period_visits}</td>
-                        <td>{formatPrice(c.lifetime_value)} <span className="text-xs text-[#71717a]">({c.lifetime_visits} visites)</span></td>
+                        <td>{formatPrice(c.lifetime_value)} <span className="text-xs text-erp-subtle">({c.lifetime_visits} visites)</span></td>
                         <td>{c.days_since_last_visit === 0 ? 'aujourd’hui' : `il y a ${c.days_since_last_visit} j`}</td>
                       </tr>
                     ))}
@@ -185,20 +185,20 @@ export function AnalyticsPage() {
                 )}
               </Card>
               <Card title="Moyens de paiement (commandes)">
-                {data.payment_methods.length === 0 ? <p className="text-sm text-[#52525b]">Aucun encaissement sur la période.</p> : (
+                {data.payment_methods.length === 0 ? <p className="text-sm text-erp-muted">Aucun encaissement sur la période.</p> : (
                   <PaymentMethods rows={data.payment_methods} />
                 )}
               </Card>
             </div>
 
             <Card title="Exporter les données (CSV)">
-              <p className="-mt-2 text-[13px] text-[#52525b]">
+              <p className="-mt-2 text-[13px] text-erp-muted">
                 Pour Excel, Power BI ou Python (pandas). Séparateur « ; ». Sans nom ni téléphone : chaque client est un numéro (données minimisées).
               </p>
               <div className="flex flex-wrap gap-2.5">
                 {EXPORTS.map((e) => (
                   <a key={e.dataset} href={analyticsExportUrl(e.dataset, from, to)} download
-                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#d4d4d8] bg-white px-4 text-sm font-semibold text-ink hover:bg-[#f4f4f5]">
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-erp-line-strong bg-white px-4 text-sm font-semibold text-ink hover:bg-erp-soft">
                     <Download className="size-4" aria-hidden="true" />{e.label}
                   </a>
                 ))}
@@ -243,15 +243,15 @@ function PaymentMethods({ rows }: { rows: { method: string; count: number; amoun
           <li key={r.method} className="flex flex-col gap-1.5 text-sm">
             <span className="flex justify-between gap-3 tabular-nums">
               <span className="font-semibold">{PAYMENT_LABELS[r.method as keyof typeof PAYMENT_LABELS] ?? r.method}</span>
-              <span><strong>{share.toLocaleString('fr-FR')} %</strong> <span className="text-[#71717a]">· {formatPrice(r.amount)} · {r.count}</span></span>
+              <span><strong>{share.toLocaleString('fr-FR')} %</strong> <span className="text-erp-subtle">· {formatPrice(r.amount)} · {r.count}</span></span>
             </span>
-            <span className="h-2 rounded-full bg-[#f4f4f5]" aria-hidden="true">
+            <span className="h-2 rounded-full bg-erp-soft" aria-hidden="true">
               <span className="block h-2 rounded-full" style={{ width: `${share}%`, background: SERIES.products }} />
             </span>
           </li>
         )
       })}
-      <li className="flex items-start gap-2 text-xs text-[#71717a]"><CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />Les prestations du salon sont encaissées sur place et ne figurent pas ici.</li>
+      <li className="flex items-start gap-2 text-xs text-erp-subtle"><CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />Les prestations du salon sont encaissées sur place et ne figurent pas ici.</li>
     </ul>
   )
 }

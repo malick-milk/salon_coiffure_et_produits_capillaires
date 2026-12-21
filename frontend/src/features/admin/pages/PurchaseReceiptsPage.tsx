@@ -62,8 +62,8 @@ export function PurchaseReceiptsPage() {
       <div className="grid gap-5 2xl:grid-cols-2 2xl:items-start">
         {canRecord && (
           <Card title="Nouvelle réception">
-            {products.isPending ? <Skeleton className="h-64 bg-[#e4e4e7]" /> : resold.length === 0 ? (
-              <p className="text-sm text-[#52525b]">
+            {products.isPending ? <Skeleton className="h-64 bg-erp-line" /> : resold.length === 0 ? (
+              <p className="text-sm text-erp-muted">
                 Aucun produit « acheté et revendu » pour l’instant. Créez-le d’abord : <Link to="/admin/produits/nouveau" className="font-semibold text-ink underline">Nouveau produit</Link>, origine « Acheté et revendu ».
               </p>
             ) : (
@@ -86,14 +86,14 @@ export function PurchaseReceiptsPage() {
                 <AdminField label="Frais du lot : transport, douane (F, facultatif)" htmlFor="r-extra"><AdminInput id="r-extra" type="number" min={0} value={form.extra_costs} onChange={set('extra_costs')} /></AdminField>
 
                 {product && preview && (
-                  <dl aria-live="polite" className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 rounded-xl border border-[#e4e4e7] bg-[#fafafa] p-4 text-sm">
-                    <dt className="text-[#52525b]">Achat : {form.quantity} × {money(Number(form.unit_price))}</dt><dd className="text-right">{money(preview.subtotal)}</dd>
-                    <dt className="text-[#52525b]">+ Frais du lot</dt><dd className="text-right">{money(preview.total - preview.subtotal)}</dd>
-                    <dt className="border-t border-[#e4e4e7] pt-2 font-semibold">Coût de revient de cette réception, par unité</dt><dd className="border-t border-[#e4e4e7] pt-2 text-right font-semibold">{money(preview.unitCost)}</dd>
-                    <dt className="text-[#52525b]">Stock</dt><dd className="text-right">{product.stock_quantity} → <strong>{preview.stockAfter}</strong></dd>
-                    <dt className="text-[#52525b]">Nouveau coût moyen du stock</dt><dd className="text-right">{money(preview.newCost)}</dd>
-                    <dt className="text-[#52525b]">Marge par unité (prix de vente {formatPrice(product.price)} − coût)</dt>
-                    <dd className={`text-right font-semibold ${preview.unitMargin !== null && preview.unitMargin < 0 ? 'text-[#b91c1c]' : 'text-[#14532d]'}`}>{preview.unitMargin !== null ? money(preview.unitMargin) : '—'}</dd>
+                  <dl aria-live="polite" className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 rounded-xl border border-erp-line bg-erp-tint p-4 text-sm">
+                    <dt className="text-erp-muted">Achat : {form.quantity} × {money(Number(form.unit_price))}</dt><dd className="text-right">{money(preview.subtotal)}</dd>
+                    <dt className="text-erp-muted">+ Frais du lot</dt><dd className="text-right">{money(preview.total - preview.subtotal)}</dd>
+                    <dt className="border-t border-erp-line pt-2 font-semibold">Coût de revient de cette réception, par unité</dt><dd className="border-t border-erp-line pt-2 text-right font-semibold">{money(preview.unitCost)}</dd>
+                    <dt className="text-erp-muted">Stock</dt><dd className="text-right">{product.stock_quantity} → <strong>{preview.stockAfter}</strong></dd>
+                    <dt className="text-erp-muted">Nouveau coût moyen du stock</dt><dd className="text-right">{money(preview.newCost)}</dd>
+                    <dt className="text-erp-muted">Marge par unité (prix de vente {formatPrice(product.price)} − coût)</dt>
+                    <dd className={`text-right font-semibold ${preview.unitMargin !== null && preview.unitMargin < 0 ? 'text-bad-strong' : 'text-ok'}`}>{preview.unitMargin !== null ? money(preview.unitMargin) : '—'}</dd>
                   </dl>
                 )}
                 {preview && preview.unitMargin !== null && preview.unitMargin < 0 && (
@@ -102,7 +102,7 @@ export function PurchaseReceiptsPage() {
                 {create.isError && <Feedback kind="error">{firstError(create.error)}</Feedback>}
                 {done && <Feedback kind="success">{done}</Feedback>}
                 <Button type="submit" disabled={create.isPending || !product}>{create.isPending ? 'Enregistrement…' : 'Enregistrer la réception'}</Button>
-                <p className="text-xs text-[#52525b]">Inscrite au grand livre du stock et au journal d’audit (qui, quand, combien).</p>
+                <p className="text-xs text-erp-muted">Inscrite au grand livre du stock et au journal d’audit (qui, quand, combien).</p>
               </form>
             )}
           </Card>
@@ -110,14 +110,14 @@ export function PurchaseReceiptsPage() {
 
         <Card title="Dernières réceptions">
           {receipts.isError ? <QueryError message={apiErrorMessage(receipts.error)} onRetry={() => receipts.refetch()} />
-            : receipts.isPending ? <Skeleton className="h-40 bg-[#e4e4e7]" />
-              : receipts.data.length === 0 ? <p className="text-sm text-[#52525b]">Aucune réception enregistrée.</p> : (
+            : receipts.isPending ? <Skeleton className="h-40 bg-erp-line" />
+              : receipts.data.length === 0 ? <p className="text-sm text-erp-muted">Aucune réception enregistrée.</p> : (
                 <Table head={['Date', 'Produit', 'Fournisseur', 'Qté', 'Prix unit.', 'Coût unit.']} minWidth={620}>
                   {receipts.data.map((r) => (
                     <tr key={r.id}>
                       <td className="whitespace-nowrap">{shortDate(r.received_on)}</td>
-                      <td>{r.product_name}{r.brand && <><br /><span className="text-xs text-[#52525b]">{r.brand}</span></>}</td>
-                      <td>{r.supplier_name}{r.supplier_invoice && <><br /><span className="text-xs text-[#52525b]">Facture {r.supplier_invoice}</span></>}</td>
+                      <td>{r.product_name}{r.brand && <><br /><span className="text-xs text-erp-muted">{r.brand}</span></>}</td>
+                      <td>{r.supplier_name}{r.supplier_invoice && <><br /><span className="text-xs text-erp-muted">Facture {r.supplier_invoice}</span></>}</td>
                       <td>{r.quantity}</td>
                       <td className="whitespace-nowrap">{money(r.unit_price)}</td>
                       <td className="whitespace-nowrap">{money(r.unit_cost)}</td>
@@ -125,7 +125,7 @@ export function PurchaseReceiptsPage() {
                   ))}
                 </Table>
               )}
-          <p className="rounded-xl bg-[#fafafa] p-3 text-sm text-[#3f3f46]">
+          <p className="rounded-xl bg-erp-tint p-3 text-sm text-erp-strong">
             Si le prix d’achat change d’une commande à l’autre, le coût de revient devient la <strong>moyenne pondérée</strong> :
             10 unités à 2 000 F + 20 unités à 2 600 F = 2 400 F l’unité. La marge des Analyses reste juste.
           </p>

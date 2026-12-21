@@ -123,12 +123,12 @@ export function NewProductPage() {
   return (
     <>
       <Seo title="ERP — Nouveau produit" />
-      <nav aria-label="Fil d'Ariane" className="text-sm text-[#52525b]"><Link to="/admin/produits" className="underline">Produits et stock</Link> / Nouveau produit</nav>
+      <nav aria-label="Fil d'Ariane" className="text-sm text-erp-muted"><Link to="/admin/produits" className="underline">Produits et stock</Link> / Nouveau produit</nav>
       <PageHeader
         title="Nouveau produit"
         actions={<>
-          <Button type="submit" form="new-product" variant="subtle" disabled={!ready || saving !== null}>{saving === 'draft' ? 'Enregistrement…' : 'Enregistrer en brouillon'}</Button>
-          <Button type="button" variant="dark" disabled={!canPublish || saving !== null} onClick={() => void save(true)}>{saving === 'publish' ? 'Publication…' : 'Publier'}</Button>
+          <Button type="submit" form="new-product" variant="erpSubtle" disabled={!ready || saving !== null}>{saving === 'draft' ? 'Enregistrement…' : 'Enregistrer en brouillon'}</Button>
+          <Button type="button" variant="erpPrimary" disabled={!canPublish || saving !== null} onClick={() => void save(true)}>{saving === 'publish' ? 'Publication…' : 'Publier'}</Button>
         </>}
       />
       {error && <Feedback kind="error">{error}</Feedback>}
@@ -158,7 +158,7 @@ export function NewProductPage() {
                   <div className="flex gap-2">
                     <label htmlFor="np-new-brand" className="sr-only">Nom de la nouvelle marque</label>
                     <AdminInput id="np-new-brand" value={newBrand} onChange={(e) => setNewBrand(e.target.value)} placeholder="Ex. Virgin Hair Fertilizer" maxLength={80} />
-                    <Button type="button" variant="dark" size="sm" disabled={newBrand.trim().length < 2 || createBrand.isPending} onClick={addBrand}>Ajouter</Button>
+                    <Button type="button" variant="erpPrimary" size="sm" disabled={newBrand.trim().length < 2 || createBrand.isPending} onClick={addBrand}>Ajouter</Button>
                   </div>
                 )}
               </div>
@@ -178,12 +178,12 @@ export function NewProductPage() {
                 <AdminField label="Prix d’achat unitaire (F) · obligatoire" htmlFor="np-purchase">
                   <AdminInput id="np-purchase" type="number" min={0} step={50} value={purchasePrice} onChange={(e) => setPurchasePrice(e.target.value)} required aria-describedby="np-purchase-aide" />
                 </AdminField>
-                <p id="np-purchase-aide" className="text-xs text-[#52525b]">{origin === 'resold' ? 'Prix payé au fournisseur pour une unité' : 'Coût estimé d’une unité (ingrédients, flacon, étiquette)'}</p>
+                <p id="np-purchase-aide" className="text-xs text-erp-muted">{origin === 'resold' ? 'Prix payé au fournisseur pour une unité' : 'Coût estimé d’une unité (ingrédients, flacon, étiquette)'}</p>
               </div>
               <AdminField label="Prix de vente (F CFA)" htmlFor="np-price"><AdminInput id="np-price" type="number" min={0} step={100} value={price} onChange={(e) => setPrice(e.target.value)} required /></AdminField>
             </div>
             {margin && (
-              <p aria-live="polite" className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3.5 text-[15px] ${margin.loss ? 'border-[#fca5a5] bg-[#fef2f2] text-[#b91c1c]' : 'border-[#86efac] bg-[#f0fdf4] text-[#14532d]'}`}>
+              <p aria-live="polite" className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3.5 text-[15px] ${margin.loss ? 'border-bad-line bg-bad-tint text-bad-strong' : 'border-ok-line bg-ok-tint text-ok'}`}>
                 {margin.loss
                   ? <><span>Attention : vendu à perte</span><strong>{formatPrice(-margin.amount)} de perte par unité</strong></>
                   : <><span>Marge par unité</span><strong>{formatPrice(margin.amount)} · {margin.rate.toLocaleString('fr-FR')} % du prix de vente</strong></>}
@@ -215,12 +215,12 @@ export function NewProductPage() {
               }} />
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
-              <dt className="text-[#52525b]">Référence</dt><dd className="text-right">créée à l’enregistrement</dd>
-              <dt className="text-[#52525b]">Stock</dt><dd className="text-right">0 · {origin === 'resold' ? 'à recevoir par un achat' : 'à saisir par la Fabrication'}</dd>
-              <dt className="text-[#52525b]">Marge estimée</dt>
-              <dd className={`text-right ${margin?.loss ? 'text-[#b91c1c]' : 'text-[#14532d]'}`}>{margin ? `${formatPrice(margin.amount)} par unité (${margin.rate.toLocaleString('fr-FR')} %)` : '—'}</dd>
+              <dt className="text-erp-muted">Référence</dt><dd className="text-right">créée à l’enregistrement</dd>
+              <dt className="text-erp-muted">Stock</dt><dd className="text-right">0 · {origin === 'resold' ? 'à recevoir par un achat' : 'à saisir par la Fabrication'}</dd>
+              <dt className="text-erp-muted">Marge estimée</dt>
+              <dd className={`text-right ${margin?.loss ? 'text-bad-strong' : 'text-ok'}`}>{margin ? `${formatPrice(margin.amount)} par unité (${margin.rate.toLocaleString('fr-FR')} %)` : '—'}</dd>
             </dl>
-            <p className="rounded-xl border border-[#f5d58a] bg-[#fff8e6] p-3 text-sm text-gold-text">
+            <p className="rounded-xl border border-warn-line bg-warn-soft p-3 text-sm text-gold-text">
               « Publier » reste grisé tant qu’il manque une photo. En brouillon, le produit est invisible sur le site.
             </p>
           </Card>
@@ -234,9 +234,9 @@ function OriginChoice({ value, current, onChange, title, text }: { value: Produc
   const id = useId()
   const checked = value === current
   return (
-    <label htmlFor={id} className={cn('flex cursor-pointer gap-3 rounded-xl border p-4', checked ? 'border-2 border-gold bg-[#fffbeb]' : 'border-[#d4d4d8]')}>
+    <label htmlFor={id} className={cn('flex cursor-pointer gap-3 rounded-xl border p-4', checked ? 'border-2 border-gold bg-warn-tint' : 'border-erp-line-strong')}>
       <input id={id} type="radio" name="origin" value={value} checked={checked} onChange={() => onChange(value)} className="mt-1 size-[18px] accent-ink" />
-      <span className="flex flex-col gap-1"><strong className="text-[15px] text-ink">{title}</strong><span className="text-sm text-[#52525b]">{text}</span></span>
+      <span className="flex flex-col gap-1"><strong className="text-[15px] text-ink">{title}</strong><span className="text-sm text-erp-muted">{text}</span></span>
     </label>
   )
 }
@@ -246,15 +246,15 @@ export function PhotoPicker({ photos, onAdd, onRemove, onMakeFirst }: { photos: 
   const [over, setOver] = useState(false)
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-[#52525b]">1 à 4 photos · la première est la photo principale. JPG, PNG ou WebP : elles sont réduites avant l’envoi, puis recadrées en carré.</p>
+      <p className="text-sm text-erp-muted">1 à 4 photos · la première est la photo principale. JPG, PNG ou WebP : elles sont réduites avant l’envoi, puis recadrées en carré.</p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {photos.map((p, i) => (
-          <figure key={p.url} className="relative overflow-hidden rounded-xl border border-[#e4e4e7]">
+          <figure key={p.url} className="relative overflow-hidden rounded-xl border border-erp-line">
             <img src={p.url} alt={`Choix ${i + 1} : ${p.file.name}`} className="aspect-square w-full object-cover" />
             {i === 0 && <span className="absolute bottom-2 left-2 rounded-full bg-ink px-2 py-0.5 text-xs font-semibold text-gold">Principale</span>}
             <div className="absolute top-1.5 right-1.5 flex gap-1">
               {i > 0 && <button type="button" onClick={() => onMakeFirst(i)} aria-label={`Faire de la photo ${i + 1} la photo principale`} className="grid size-9 place-items-center rounded-full bg-white/90 text-ink"><Star className="size-4" aria-hidden="true" /></button>}
-              <button type="button" onClick={() => onRemove(i)} aria-label={`Retirer la photo ${i + 1}`} className="grid size-9 place-items-center rounded-full bg-white/90 text-[#b91c1c]"><X className="size-4" aria-hidden="true" /></button>
+              <button type="button" onClick={() => onRemove(i)} aria-label={`Retirer la photo ${i + 1}`} className="grid size-9 place-items-center rounded-full bg-white/90 text-bad-strong"><X className="size-4" aria-hidden="true" /></button>
             </div>
           </figure>
         ))}
@@ -263,7 +263,7 @@ export function PhotoPicker({ photos, onAdd, onRemove, onMakeFirst }: { photos: 
             onDragOver={(e) => { e.preventDefault(); setOver(true) }}
             onDragLeave={() => setOver(false)}
             onDrop={(e) => { e.preventDefault(); setOver(false); onAdd(e.dataTransfer.files) }}
-            className={cn('flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-3 text-center text-sm font-medium text-gold-text', over ? 'border-gold bg-[#fffbeb]' : 'border-[#a1a1aa]')}
+            className={cn('flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-3 text-center text-sm font-medium text-gold-text has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-text has-[:focus-visible]:ring-offset-2', over ? 'border-gold bg-warn-tint' : 'border-erp-field')}
           >
             <ImagePlus className="size-6" aria-hidden="true" />
             Ajouter ou glisser des photos
