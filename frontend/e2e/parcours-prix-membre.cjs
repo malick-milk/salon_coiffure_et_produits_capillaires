@@ -58,6 +58,17 @@ const text = async (locator) => (await locator.textContent()).replace(/[\u202f\u
   await page.getByRole('heading', { name: /Payez 10.000.F CFA au lieu de 15.000.F CFA/ }).waitFor()
   log(await page.getByRole('link', { name: /Commander sans compte · 15.000.F CFA/ }).count() === 1, 'Panier sans compte : encart « Payez 10 000 F au lieu de 15 000 F » et commande possible à 15 000 F')
   await page.screenshot({ path: `${SHOTS}/61-prix-membre-panier-sans-compte.png`, fullPage: true })
+  // Photo de la ligne = photo de la fiche du produit (bug du 28 décembre 2026 : un cadre « [PHOTO] » vide à la place)
+  const gammeImage = (await (await page.request.get(BASE + '/api/v1/products/gamme-complete-dabo-hair', { headers: { Accept: 'application/json' } })).json()).data.image_url
+  const line = page.getByRole('list', { name: 'Articles du panier' }).getByRole('listitem').first()
+  await line.locator('img').waitFor()
+  const photo = await line.locator('img').evaluate((img) => ({ src: img.getAttribute('src'), loaded: img.complete && img.naturalWidth > 0 }))
+  log(photo.src === gammeImage && photo.loaded, `Panier : la ligne montre la photo de la gamme (${photo.src})`)
+  // Écran large : la colonne du total fait 320 px ; le long libellé du bouton passe à la ligne au lieu d'être coupé
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const cta = await page.getByRole('link', { name: /Commander sans compte/ }).evaluate((el) => ({ scroll: el.scrollWidth, width: el.clientWidth }))
+  log(cta.scroll <= cta.width, `Panier écran large : « Commander sans compte · 15 000 F CFA » lisible en entier (${cta.scroll} px de texte pour ${cta.width} px)`)
+  await page.setViewportSize({ width: 390, height: 844 })
   await noScroll('panier')
 
   // 4. Inscription rapide : 3 champs, le panier est rappelé

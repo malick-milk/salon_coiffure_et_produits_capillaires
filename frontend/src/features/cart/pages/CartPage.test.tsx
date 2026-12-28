@@ -1,6 +1,6 @@
 /** Panier et PRIX MEMBRE (maquettes validées le 18 novembre 2026) */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MemberOfferStatus } from '@/types/api'
@@ -14,7 +14,10 @@ vi.mock('@/lib/http', async (orig) => ({
   http: {
     get: (url: string) => {
       if (url === '/auth/me') return me ? Promise.resolve({ data: { data: me } }) : Promise.reject(Object.assign(new Error('401'), { isAxiosError: true, response: { status: 401 } }))
-      return Promise.resolve({ data: { data: { slug: 'gamme-complete-dabo-hair', price: 15000, member_price: 10000, member_offer: { limit: 20, remaining: 12, status } } } })
+      // Fiches des autres produits (test des photos) : chacune avec SA photo, ou sans photo
+      if (url === '/products/masque-capillaire') return Promise.resolve({ data: { data: { slug: 'masque-capillaire', price: 6000, image_url: '/images/produits/masque-capillaire-1.webp' } } })
+      if (url === '/products/creme-capillaire') return Promise.resolve({ data: { data: { slug: 'creme-capillaire', price: 4500, image_url: null } } })
+      return Promise.resolve({ data: { data: { slug: 'gamme-complete-dabo-hair', price: 15000, member_price: 10000, image_url: '/images/publicites/gamme-verticale.webp', member_offer: { limit: 20, remaining: 12, status } } } })
     },
   },
 }))
@@ -57,5 +60,22 @@ describe('Panier : prix membre', () => {
     renderCart()
     expect(await screen.findByText('Prix membre déjà utilisé sur ce compte (une gamme par compte)')).toBeInTheDocument()
     expect(screen.queryByText(/−5/)).not.toBeInTheDocument()
+  })
+})
+
+describe('Panier : photo de chaque produit (bug du 28 décembre 2026 : un cadre « Photo » vide à la place)', () => {
+  it('chaque ligne montre la photo de SON produit ; sans photo, un cadre neutre', async () => {
+    useCart.setState({ items: [
+      { productId: 11, slug: 'gamme-complete-dabo-hair', name: 'Gamme complète Dabo Hair', unitSize: '6 soins', price: 15000, memberPrice: 10000, quantity: 1 },
+      { productId: 3, slug: 'masque-capillaire', name: 'Masque capillaire', unitSize: null, price: 6000, quantity: 2 },
+      { productId: 9, slug: 'creme-capillaire', name: 'Crème capillaire', unitSize: null, price: 4500, quantity: 1 },
+    ] })
+    const { container } = renderCart()
+    const rows = within(screen.getByRole('list', { name: 'Articles du panier' })).getAllByRole('listitem')
+    const photo = (row: HTMLElement) => row.querySelector('img')?.getAttribute('src') ?? null
+    await waitFor(() => expect(photo(rows[0]!)).toBe('/images/publicites/gamme-verticale.webp'))
+    await waitFor(() => expect(photo(rows[1]!)).toBe('/images/produits/masque-capillaire-1.webp'))
+    expect(photo(rows[2]!)).toBeNull() // la crème n'a pas encore de photo
+    expect(container.textContent).not.toContain('[PHOTO]') // plus de cadre de maquette
   })
 })

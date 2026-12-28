@@ -6,10 +6,8 @@
  * (connectée, pas encore utilisé, places restantes). Une seule unité par compte.
  * Ce calcul sert à l'AFFICHAGE : à la commande, le serveur recalcule tout lui-même.
  */
-import { useQueries } from '@tanstack/react-query'
-import { fetchProduct } from '@/features/catalog/api'
-import { catalogKeys } from '@/features/catalog/hooks'
 import type { MemberOffer, Money } from '@/types/api'
+import { useCartProducts } from './cartProducts'
 import { type CartItem, useCart } from './store'
 
 export interface MemberLine {
@@ -22,10 +20,7 @@ export interface MemberLine {
 export function useMemberPricing() {
   const items = useCart((s) => s.items)
   // Toutes les fiches du panier : une PROMOTION peut toucher n'importe quel produit (20 novembre 2026)
-  const results = useQueries({
-    queries: items.map((i) => ({ queryKey: catalogKeys.product(i.slug), queryFn: () => fetchProduct(i.slug), staleTime: 30_000 })),
-  })
-  const products = new Map(items.map((item, k) => [item.productId, results[k]?.data]))
+  const products = useCartProducts()
   const lines: MemberLine[] = items.filter((i) => i.memberPrice != null).map((item) => {
     const product = products.get(item.productId)
     const memberPrice = product?.member_price ?? item.memberPrice ?? item.price
