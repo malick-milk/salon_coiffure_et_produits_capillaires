@@ -441,3 +441,52 @@ Il reste à notre charge, dans `MobileMenu` (`features/admin/AdminLayout.tsx`) :
   - le passage en écran large.
 
 Le panneau contient lui aussi un `<nav aria-label="Menu ERP">`. Lecteurs d'écran et tests retrouvent donc le même repère sur téléphone et sur ordinateur, et il n'y a jamais de doublon : l'élément fermé est en `display: none`, donc absent de l'arbre d'accessibilité.
+
+## 18. Les pastilles du menu et la réservation qui avance seule (28 décembre 2026)
+
+Deux demandes de la propriétaire, maquettes validées le 28 décembre 2026 (canvas : « ErpCompteurs » et « ReservationAuto »).
+
+### 18.1 Les pastilles « à traiter » : interroger le serveur à intervalle régulier (polling)
+
+**Le besoin.** Le tableau de bord affichait déjà « À traiter : 4 commandes », mais il fallait y revenir pour le savoir. La pastille suit l'administratrice sur toutes les pages.
+
+**Côté serveur.** `GET /api/v1/admin/counters` renvoie `{ orders_to_process, bookings_to_confirm }`.
+- **Une seule définition.** « À traiter » est écrit une seule fois, dans un *scope* Eloquent : `Order::toProcess()` (reçue, confirmée, en préparation) et `Booking::toConfirm()` (en attente, pas encore passé). Le tableau de bord et la pastille appellent le même scope, donc ils ne peuvent pas se contredire. Si la règle change, on la modifie à un seul endroit.
+- **Une permission par compteur.** La route accepte `orders.view` OU `bookings.view`, puis le contrôleur vérifie chaque compteur avec `can()`. Une coiffeuse ne reçoit que les rendez-vous, une caissière que les commandes. Une clé absente veut dire « pas pour vous », et non 0.
+- **Uniquement des nombres.** Ni nom ni téléphone : le rôle analyste peut les voir sans enfreindre la loi 2008-12.
+- **Coût.** Deux `COUNT(*)` qui s'appuient sur les index `(status, placed_at)` et `(status, starts_at)`.
+
+**Côté navigateur.** TanStack Query sait faire du *polling* sans code de minuterie à écrire :
+```ts
+useQuery({ queryKey: ['admin', 'counters'], queryFn, refetchInterval: 60_000,
+  refetchIntervalInBackground: false, refetchOnWindowFocus: true, retry: false })
+```
+- `refetchIntervalInBackground: false` met le polling en pause quand l'onglet est caché : aucune requête inutile.
+- `retry: false` : si la session a expiré (401), la requête ne se relance pas en boucle.
+- **Après une action.** Toute action de l'ERP (`useAdminMutation`) invalide aussi `['admin', 'counters']`. Confirmer une commande fait donc baisser la pastille tout de suite, sans attendre la minute suivante.
+
+**Accessibilité.** Un lecteur d'écran qui lirait « Commandes 4 » ne dirait pas ce que compte le 4. Le lien reçoit donc un nom complet, `aria-label="Commandes, 4 à traiter"`, et la pastille visuelle est masquée aux lecteurs d'écran (`aria-hidden`). Pas de pastille à 0 ; au-delà de 99, elle affiche « 99+ ».
+
+**Titre de l'onglet.** « (6) Commandes — Dabo Hair ». Le hook `useTabTitleCount` ajoute le nombre et le retire dans sa fonction de nettoyage quand on quitte l'ERP, comme un bloc `finally`. Une page peut poser son titre *après* le hook, par exemple le détail d'une commande une fois chargé : un `MutationObserver` surveille alors `<head>` et remet le nombre devant. Il n'écrit que si le titre diffère, sinon il tournerait en boucle.
+
+### 18.2 La réservation : chaque réponse ouvre la question suivante
+
+- **Le principe.** Aux étapes 1 à 3, toucher une réponse fait avancer après 300 ms, le temps de voir la coche. Le délai tombe à 0 si le téléphone demande moins de mouvements (`prefers-reduced-motion`).
+- **L'étape 4 garde son bouton.** Un formulaire qui contient un accord ne doit jamais partir sans un geste clair de la cliente.
+
+**Le piège : le double toucher.** Avec un simple « étape + 1 » envoyé après 300 ms, deux touchers rapides programment deux avances, et l'étape 2 est sautée. La parade se fait à deux niveaux :
+1. **Le reducer** reçoit `{ type: 'advance', from: 1 }` et n'avance que si l'on est *encore* sur l'étape 1 (`state.step === action.from`). Un « Retour » pendant le délai rend aussi l'avance caduque. C'est une règle pure, testée sans navigateur (`booking.test.ts`).
+2. **Un seul minuteur** (`useAutoAdvance`) : chaque nouvelle réponse remplace le précédent, « Retour » l'annule, et le démontage de la page le nettoie.
+
+**Le 2e piège, relevé par la revue QA : le toucher « fantôme ».** Quand l'animation est réduite (délai 0), un double toucher sur la prestation fait avancer au 1er toucher. Le 2e toucher tombe alors sur la carte de l'étape suivante, placée au même endroit (« Peu importe »), et la choisit à la place de la cliente. La parade est dans `autoAdvance.ts` : `isGhostTap()` ignore toute réponse arrivée moins de 350 ms après être arrivé sur l'étape **suivante**. On ne l'applique qu'en avançant : après « Retour », la cliente doit pouvoir répondre tout de suite. Les robots de test, plus rapides que n'importe quelle main, marquent donc une pause de 400 ms.
+
+**Le focus.** À chaque nouvelle étape, le focus va sur le titre (`tabIndex={-1}`). Le lecteur d'écran lit « Étape 2 sur 4 : Avec qui ? » grâce à un texte `sr-only`, et sur téléphone la page remonte jusqu'au titre.
+
+**Lien avec prestation.** Avec `?prestation=…` (rappel de resserrage, bannière Twists), on arrive directement sur l'étape 2 : il n'y a plus de bouton « Continuer » à toucher sur une carte déjà cochée.
+
+**Tests.**
+- `AdminCountersTest` (5 tests serveur) ;
+- `AdminLayout.test.tsx` (pastilles, 99+, clé absente, titre) ;
+- `booking.test.ts` (double toucher, « Retour » pendant le délai) ;
+- parcours `parcours-vitrine`, `parcours-admin`, `parcours-compte`, `parcours-twist-express`, `parcours-menu-telephone`.
+

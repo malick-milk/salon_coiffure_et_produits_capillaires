@@ -53,6 +53,8 @@ export function useLogout(onLoggedOut?: () => void) {
       //    Piège corrigé le 18 novembre 2026 : qc.clear() vidait le cache SANS prévenir les composants déjà
       //    à l'écran ; l'en-tête gardait le prénom de la cliente précédente (« Soukey » au-dessus d'« Astou »).
       qc.setQueryData(ME_KEY, null)
+      // Pastilles de l'ERP : retirées AVANT la remise à zéro, sinon resetQueries les redemandait sans session (401 en console)
+      qc.removeQueries({ queryKey: ['admin', 'counters'] })
       // 2. Les données du compte précédent (commandes, notifications…) sont effacées, composants prévenus
       await qc.resetQueries({ predicate: previousAccountData })
     },

@@ -13,8 +13,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useLogout, useMe } from '@/features/auth/hooks'
 import { can, isStaff, ROLE_LABELS } from '@/features/auth/permissions'
 import { cn } from '@/lib/utils'
-import { ADMIN_MENU, type AdminMenu } from './adminMenu'
+import { ADMIN_MENU, type AdminMenu, counterText } from './adminMenu'
+import { useAdminCounters } from './api'
 import { ChangePasswordScreen } from './ChangePasswordScreen'
+import type { AdminCounters } from '@/types/admin'
 import type { User } from '@/types/api'
 
 export function AdminLayout() {
@@ -26,6 +28,11 @@ export function AdminLayout() {
   // Bug corrigé le 21 décembre 2026 (revue QA) : la redirection « pas connecté → Connexion » passait
   // avant navigate('/'), et la personne qui venait de se déconnecter retombait sur l'écran de connexion.
   const [leaving, setLeaving] = useState(false)
+  // Pastilles du menu : seulement pour qui voit Commandes ou Planning, et une fois le mot de passe provisoire changé
+  const wantsCounters = Boolean(user && isStaff(user) && !user.must_change_credentials && (can(user, 'orders.view') || can(user, 'bookings.view')))
+  const counters = useAdminCounters(wantsCounters).data ?? {}
+  const total = (counters.orders_to_process ?? 0) + (counters.bookings_to_confirm ?? 0)
+  useTabTitleCount(wantsCounters ? total : 0)
   const signOut = () => {
     if (logout.isPending) return // double toucher : une seule requête
     setLeaving(true)
@@ -44,10 +51,10 @@ export function AdminLayout() {
   // Écran large : menu latéral et contenu côte à côte. Sous `lg` : barre compacte collante + panneau.
   return (
     <div className="flex min-h-screen flex-col bg-erp-bg text-ink [color-scheme:light] lg:flex-row">
-      <MobileMenu user={user} menu={menu} onLogout={signOut} loggingOut={logout.isPending} />
+      <MobileMenu user={user} menu={menu} counters={counters} total={total} onLogout={signOut} loggingOut={logout.isPending} />
       <nav aria-label="Menu ERP" className="hidden w-64 shrink-0 flex-col gap-5 bg-ink p-4 text-ivory lg:flex lg:min-h-screen">
         <Brand />
-        <MenuGroups menu={menu} />
+        <MenuGroups menu={menu} counters={counters} />
         <FooterLinks onLogout={signOut} loggingOut={logout.isPending} />
       </nav>
       <div className="erp-light flex min-w-0 flex-1 flex-col">
@@ -85,18 +92,31 @@ function Brand() {
 }
 
 /** `onNavigate` : appelé au toucher d'une rubrique, MÊME celle déjà ouverte (l'adresse ne change pas alors) */
-function MenuGroups({ menu, onNavigate }: { menu: Menu; onNavigate?: () => void }) {
+function MenuGroups({ menu, counters, onNavigate }: { menu: Menu; counters: AdminCounters; onNavigate?: () => void }) {
   return (
     <div className="flex flex-col gap-5">
       {menu.map((g) => (
         <div key={g.group} className="flex flex-col gap-1">
           <p className="px-3 pb-1 text-[11px] tracking-[0.16em] text-muted uppercase">{g.group}</p>
-          {g.items.map(({ to, label, Icon, end }) => (
-            <NavLink key={to} to={to} end={end} onClick={onNavigate} className={({ isActive }) => cn('flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm font-medium whitespace-nowrap', isActive ? 'bg-gold text-ink' : 'text-mist hover:bg-ink-soft')}>
-              <Icon className="size-[18px]" aria-hidden="true" />
-              {label}
-            </NavLink>
-          ))}
+          {g.items.map(({ to, label, Icon, end, counter, counterLabel }) => {
+            const badge = counter ? counterText(counters[counter]) : null
+            return (
+              // Nom lu par le lecteur d'écran donné en entier (« Commandes, 4 à traiter ») : le nombre seul ne dirait pas ce qu'il compte
+              <NavLink key={to} to={to} end={end} onClick={onNavigate} aria-label={badge ? `${label}, ${counters[counter!]} ${counterLabel}` : undefined} className={({ isActive }) => cn('flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm font-medium whitespace-nowrap', isActive ? 'bg-gold text-ink' : 'text-mist hover:bg-ink-soft')}>
+                {({ isActive }) => (
+                  <>
+                    <Icon className="size-[18px]" aria-hidden="true" />
+                    {label}
+                    {badge && (
+                      <span data-testid={`pastille-${counter}`} aria-hidden="true" className={cn('ml-auto grid h-[22px] min-w-6 place-items-center rounded-full px-1.5 text-xs font-bold tabular-nums', isActive ? 'bg-ink text-gold' : 'bg-gold text-ink')}>
+                        {badge}
+                      </span>
+                    )}
+                  </>
+                )}
+              </NavLink>
+            )
+          })}
         </div>
       ))}
     </div>
@@ -124,7 +144,7 @@ const DESKTOP_QUERY = '(min-width: 64rem)'
  * Il reste à notre charge : fermer au changement de page, au clic sur le fond, au passage en écran
  * large, et bloquer le défilement de la page derrière (avec un nettoyage, comme un `finally`).
  */
-function MobileMenu({ user, menu, onLogout, loggingOut }: { user: User; menu: Menu; onLogout: () => void; loggingOut: boolean }) {
+function MobileMenu({ user, menu, counters, total, onLogout, loggingOut }: { user: User; menu: Menu; counters: AdminCounters; total: number; onLogout: () => void; loggingOut: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
   // `key` change à CHAQUE entrée d'historique, même si seuls les filtres (?status=…) diffèrent
@@ -176,8 +196,15 @@ function MobileMenu({ user, menu, onLogout, loggingOut }: { user: User; menu: Me
       <div className="sticky top-0 z-30 flex h-15 items-center justify-between bg-ink pr-3 pl-4 text-ivory lg:hidden">
         <Brand />
         <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-controls="menu-erp-telephone"
-          className="flex min-h-11 items-center gap-2 rounded-xl border border-ink-edge px-3.5 text-sm font-semibold">
+          aria-label={counterText(total) ? `Menu, ${total} élément${total > 1 ? 's' : ''} à traiter` : undefined}
+          className="relative flex min-h-11 items-center gap-2 rounded-xl border border-ink-edge px-3.5 text-sm font-semibold">
           <Menu className="size-5" aria-hidden="true" />Menu
+          {/* Le total sur le bouton : on sait qu'il y a du travail sans ouvrir le menu */}
+          {counterText(total) && (
+            <span data-testid="pastille-menu" aria-hidden="true" className="absolute -top-2 -right-2 grid h-[22px] min-w-[22px] place-items-center rounded-full border-2 border-ink bg-gold px-1 text-xs font-bold text-ink tabular-nums">
+              {counterText(total)}
+            </span>
+          )}
         </button>
       </div>
       <dialog
@@ -201,7 +228,7 @@ function MobileMenu({ user, menu, onLogout, loggingOut }: { user: User; menu: Me
           {/* Le même repère « navigation » que sur ordinateur : lecteurs d'écran et tests le retrouvent */}
           <nav aria-label="Menu ERP" className="flex min-h-0 flex-1 flex-col">
             <div className="flex-1 overflow-y-auto overscroll-contain px-2 py-3">
-              <MenuGroups menu={menu} onNavigate={close} />
+              <MenuGroups menu={menu} counters={counters} onNavigate={close} />
             </div>
             <div className="shrink-0 px-2 pb-3">
               <FooterLinks onLogout={onLogout} onNavigate={close} loggingOut={loggingOut} />
@@ -211,4 +238,27 @@ function MobileMenu({ user, menu, onLogout, loggingOut }: { user: User; menu: Me
       </dialog>
     </>
   )
+}
+
+const TITLE_COUNT = /^\(\d+\+?\)\s*/
+/**
+ * « (6) Commandes — Dabo Hair » dans l'onglet du navigateur : le travail en attente se voit même depuis un autre onglet.
+ * Chaque page de l'ERP pose son propre titre (<Seo>) ; on ajoute le nombre devant, on le remet si la page change
+ * son titre ensuite, et on le retire en quittant l'ERP (nettoyage, comme un `finally`).
+ */
+function useTabTitleCount(total: number) {
+  useEffect(() => {
+    const text = counterText(total)
+    const apply = () => {
+      const base = document.title.replace(TITLE_COUNT, '')
+      const wanted = text ? `(${text}) ${base}`.trim() : base
+      if (document.title !== wanted) document.title = wanted // pas de boucle : on n'écrit que si le titre diffère
+    }
+    apply()
+    // Une page peut poser son titre APRÈS nous (détail d'une commande chargé plus tard) : on surveille <head>
+    // et on remet le nombre devant (bug relevé par la revue QA du 28 décembre 2026).
+    const observer = new MutationObserver(apply)
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true })
+    return () => { observer.disconnect(); document.title = document.title.replace(TITLE_COUNT, '') }
+  }, [total])
 }

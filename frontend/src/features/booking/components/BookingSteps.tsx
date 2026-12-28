@@ -1,5 +1,5 @@
 /** Étapes du tunnel de réservation : chaque composant ne fait QU'UNE chose (choisir une prestation, un coiffeur…) */
-import { ChevronLeft, ChevronRight, Clock } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
 import { useState } from 'react'
 import { QueryError } from '@/components/common/States'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -48,9 +48,11 @@ function ChoiceCard({ selected, onSelect, children, className }: { selected: boo
       type="button"
       aria-pressed={selected}
       onClick={onSelect}
-      className={cn('flex flex-col gap-2 rounded-2xl border-2 p-5 text-left transition-colors', selected ? 'border-gold bg-gold-soft' : 'border-[#2a2a2a] bg-ink hover:border-[#4a4a4a]', className)}
+      className={cn('relative flex flex-col gap-2 rounded-2xl border-2 p-5 text-left transition-colors', selected ? 'border-gold bg-gold-soft' : 'border-[#2a2a2a] bg-ink hover:border-[#4a4a4a]', className)}
     >
       {children}
+      {/* La coche confirme le choix pendant les 0,3 s avant l'étape suivante (maquette du 28 décembre 2026) */}
+      {selected && <span className="absolute top-3 right-3 grid size-6 place-items-center rounded-full bg-gold text-ink" aria-hidden="true"><Check className="size-4" strokeWidth={3} /></span>}
     </button>
   )
 }

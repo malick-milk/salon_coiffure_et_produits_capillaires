@@ -6,6 +6,7 @@ use App\Enums\FulfillmentMethod;
 use App\Enums\OrderChannel;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -68,6 +69,16 @@ class Order extends Model
             'shipping_fee' => 'integer',
             'total' => 'integer',
         ];
+    }
+
+    /**
+     * Commandes À TRAITER par l'équipe : reçues, confirmées ou en préparation.
+     * « Prête » n'en fait plus partie : elle attend la cliente (retrait) ou le livreur.
+     * Même définition pour le tableau de bord et la pastille du menu (un seul endroit à changer).
+     */
+    public function scopeToProcess(Builder $query): void
+    {
+        $query->whereIn('status', [OrderStatus::Pending, OrderStatus::Confirmed, OrderStatus::Preparing]);
     }
 
     /**

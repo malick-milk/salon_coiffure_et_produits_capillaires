@@ -81,6 +81,12 @@ class Booking extends Model
         $query->whereIn('status', [BookingStatus::Pending, BookingStatus::Confirmed]);
     }
 
+    /** Rendez-vous À CONFIRMER : en attente et pas encore passés (le site promet une réponse sous 2 h ouvrées) */
+    public function scopeToConfirm(Builder $query): void
+    {
+        $query->where('status', BookingStatus::Pending)->where('starts_at', '>=', now());
+    }
+
     /** Journal d'audit (RG-SEC-01) : qui a modifié quoi, avec les valeurs avant et après */
     public function getActivitylogOptions(): LogOptions
     {

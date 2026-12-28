@@ -41,12 +41,20 @@ async function login(page, email, password) {
   log(true, 'Tableau de bord : le chiffre d’affaires est visible (permission analytics.view)')
   log(await page.getByText(/Crème capillaire.*rupture de stock/).count() === 1, 'Alerte stock : Crème capillaire en rupture')
   const ALL = ['Tableau de bord', 'Analyses', 'Commandes', 'Planning', 'Clients', 'Produits et stock', 'Fabrication', 'Réceptions d’achat', 'Équipe et rôles', 'Journal d’audit']
-  const visible = async (m) => { const r = []; for (const n of ALL) if (await m.getByRole('link', { name: n, exact: true }).count()) r.push(n); return r }
+  // « Commandes, 4 à traiter » : depuis le 28 décembre 2026, une pastille complète le nom des rubriques Commandes et Planning
+  const visible = async (m) => { const r = []; for (const n of ALL) if (await m.getByRole('link', { name: new RegExp(`^${n}(,|$)`) }).count()) r.push(n); return r }
   log((await visible(menu)).length === 10, 'Menu complet : 10 entrées pour le super administrateur')
+  // Pastilles du menu : le même nombre que la carte « À traiter » du tableau de bord
+  // Depuis la page (cookies + Origin) : page.request partait sans Referer et Sanctum répondait 401 (revue QA)
+  const counters = await page.evaluate(async () => (await (await fetch('/api/v1/admin/counters', { headers: { Accept: 'application/json' } })).json()).data)
+  const ordersLink = menu.getByRole('link', { name: /^Commandes/ })
+  log(await ordersLink.getAttribute('aria-label') === `Commandes, ${counters.orders_to_process} à traiter` && (await ordersLink.textContent()).endsWith(String(counters.orders_to_process)),
+    `Menu : pastille « ${counters.orders_to_process} » à côté de Commandes (lue « Commandes, ${counters.orders_to_process} à traiter »)`)
+  log(/^\(\d+\) /.test(await page.title()), `Onglet du navigateur : « ${await page.title()} »`)
   await page.screenshot({ path: `${SHOTS}/40-erp-dashboard.png`, fullPage: true })
 
   // 3. Commandes : filtre puis traitement complet d'un retrait en boutique
-  await menu.getByRole('link', { name: 'Commandes', exact: true }).click()
+  await menu.getByRole('link', { name: /^Commandes/ }).click()
   await page.getByLabel('Rechercher (référence, client, téléphone)').fill('Mariama')
   await page.getByRole('button', { name: 'Filtrer' }).click()
   await page.waitForURL(/search=Mariama/)
@@ -77,7 +85,7 @@ async function login(page, email, password) {
   await page.screenshot({ path: `${SHOTS}/42-erp-commande-detail.png`, fullPage: true })
 
   // 4. Planning : retrouver le rendez-vous à J+10 et l'annuler avec un motif
-  await menu.getByRole('link', { name: 'Planning', exact: true }).click()
+  await menu.getByRole('link', { name: /^Planning/ }).click()
   await page.getByRole('heading', { name: 'Planning' }).waitFor()
   const rdv = page.locator('li', { hasText: 'RDV-2026-000201' })
   for (let i = 0; i < 3 && !(await rdv.count()); i++) {

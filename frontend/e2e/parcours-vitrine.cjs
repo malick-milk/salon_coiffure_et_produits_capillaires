@@ -77,13 +77,22 @@ const log = (ok, msg) => { if (!ok) failures++; console.log(`${ok ? 'OK  ' : 'FA
   await page.screenshot({ path: `${SHOTS}/04-panier.png`, fullPage: true })
 
   // 5. Réservation complète
+  // Chaque réponse ouvre la question suivante, sans bouton « Continuer » (maquette validée le 28 décembre 2026)
   await page.goto(BASE + '/reserver')
+  await page.getByRole('button', { name: /Twist simple/ }).first().waitFor()
+  log((await page.getByRole('button', { name: 'Continuer' }).count()) === 0, 'Réservation : plus de bouton « Continuer »')
   await page.getByRole('button', { name: /Twist simple/ }).click()
-  await page.getByRole('button', { name: 'Continuer' }).click()
+  await page.getByRole('heading', { name: /Étape 2 sur 4 : Avec qui/ }).waitFor()
+  log(await page.evaluate(() => document.activeElement?.id === 'step-title'), 'Réservation : toucher la prestation ouvre l’étape 2, le focus est sur son titre')
   await page.getByRole('button', { name: /Awa Dabo/ }).waitFor()
+  // Un toucher moins de 350 ms après l'arrivée sur une étape est ignoré (toucher fantôme d'un double toucher) :
+  // une vraie cliente met plus longtemps à lire ; le robot, lui, doit attendre.
+  const humanPause = () => page.waitForTimeout(400)
+  await humanPause()
   log((await page.getByRole('button', { name: /Fatou|Bineta/ }).count()) === 0, 'Réservation : une seule coiffeuse (le vrai salon)')
   await page.getByRole('button', { name: /Awa Dabo/ }).click()
-  await page.getByRole('button', { name: 'Continuer' }).click()
+  await page.getByRole('heading', { name: /Étape 3 sur 4 : Date et heure/ }).waitFor()
+  await humanPause()
   // DERNIER dimanche du mois suivant : le salon est ouvert tous les jours, de 9 h à 19 h.
   // Pas le premier : le rendez-vous de démonstration (aujourd'hui + 10 jours, toute la journée) pouvait
   // tomber dessus (bug du 26 novembre 2026, le 6 décembre était complet). Le dernier dimanche est après le 21.
@@ -95,9 +104,11 @@ const log = (ok, msg) => { if (!ok) failures++; console.log(`${ok ? 'OK  ' : 'FA
   await page.getByRole('button', { name: /^\d\d:\d\d$/ }).first().waitFor()
   const slotTimes = await page.getByRole('button', { name: /^\d\d:\d\d(, indisponible)?$/ }).allTextContents()
   log(slotTimes[0] === '09:00' && slotTimes.at(-1) === '17:00', `Réservation : twist simple (2 h) de 09:00 à 17:00 au plus tard → ${slotTimes.join(' ')}`)
-  await page.getByRole('button', { name: '14:00', exact: true }).click()
+  log(await page.getByRole('heading', { name: /Étape 3 sur 4/ }).isVisible(), 'Réservation : toucher une date montre ses créneaux sans changer d’étape')
   await page.screenshot({ path: `${SHOTS}/05-reservation-creneaux.png`, fullPage: true })
-  await page.getByRole('button', { name: 'Continuer' }).click()
+  await page.getByRole('button', { name: '14:00', exact: true }).click()
+  await page.getByRole('heading', { name: /Étape 4 sur 4 : Vos coordonnées/ }).waitFor()
+  log(true, 'Réservation : toucher une heure ouvre les coordonnées')
 
   // Validation côté client : envoi d'un formulaire invalide
   await page.getByRole('button', { name: 'Envoyer la demande' }).click()
@@ -118,10 +129,21 @@ const log = (ok, msg) => { if (!ok) failures++; console.log(`${ok ? 'OK  ' : 'FA
 
   // Le créneau réservé n'est plus disponible
   await page.getByRole('button', { name: 'Nouvelle réservation' }).click()
-  await page.getByRole('button', { name: /Twist simple/ }).click()
-  await page.getByRole('button', { name: 'Continuer' }).click()
+  // Double toucher rapide sur la prestation : on arrive à l'étape 2, sans la sauter
+  await page.getByRole('button', { name: /Twist simple/ }).dblclick()
+  await page.getByRole('heading', { name: /Étape 2 sur 4/ }).waitFor()
+  await page.waitForTimeout(700)
+  log(await page.getByRole('heading', { name: /Étape 2 sur 4/ }).isVisible(), 'Réservation : un double toucher n’avance que d’une étape')
+  // « Retour » pendant les 0,3 s : l'avance prévue est annulée
   await page.getByRole('button', { name: /Awa Dabo/ }).click()
-  await page.getByRole('button', { name: 'Continuer' }).click()
+  await page.getByRole('button', { name: 'Retour' }).click({ timeout: 250 }).catch(() => {})
+  await page.waitForTimeout(700)
+  const afterBack = await page.getByRole('heading', { level: 2 }).first().textContent()
+  log(/Choisissez votre prestation|Avec qui/.test(afterBack ?? ''), `Réservation : « Retour » juste après une réponse ne fait pas sauter à l’étape 3 (${afterBack})`)
+  if (/Choisissez/.test(afterBack ?? '')) { await page.getByRole('button', { name: /Twist simple/ }).click(); await page.getByRole('heading', { name: /Étape 2 sur 4/ }).waitFor(); await humanPause() }
+  await page.getByRole('button', { name: /Awa Dabo/ }).click()
+  await page.getByRole('heading', { name: /Étape 3 sur 4/ }).waitFor()
+  await humanPause()
   await page.getByRole('button', { name: 'Mois suivant' }).click()
   await page.getByRole('button', { name: mondayLabel }).click()
   await page.getByRole('button', { name: /^14:00/ }).waitFor()

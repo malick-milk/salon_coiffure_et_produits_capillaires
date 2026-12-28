@@ -6,13 +6,21 @@
  * Ce que fait le vrai navigateur (Échap, focus enfermé puis rendu, fond inerte) est vérifié
  * dans un vrai Chromium par le parcours e2e/parcours-menu-telephone.cjs.
  */
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { User } from '@/types/api'
 import { AdminLayout } from './AdminLayout'
 
 let currentUser: User
+// Réponse de GET /admin/counters (pastilles du menu) ; vide par défaut : aucune pastille
+let counters: Record<string, number> = {}
+const counterCalls = vi.fn()
+vi.mock('@/lib/http', async (orig) => ({
+  ...(await orig<typeof import('@/lib/http')>()),
+  http: { get: (url: string) => { counterCalls(url); return Promise.resolve({ data: { data: counters } }) } },
+}))
 vi.mock('@/features/auth/hooks', () => ({
   useMe: () => ({ data: currentUser, isPending: false }),
   // La « déconnexion » simulée vide l'utilisateur tout de suite, comme le fait setQueryData(ME_KEY, null)
@@ -32,11 +40,12 @@ beforeAll(() => {
     this.dispatchEvent(new Event('close'))
   }
 })
-afterEach(() => { document.documentElement.style.overflow = '' })
+afterEach(() => { document.documentElement.style.overflow = ''; counters = {}; counterCalls.mockClear() })
+const withQuery = (ui: React.ReactNode) => <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>
 
 function renderAt(path: string, user: User = owner) {
   currentUser = user
-  return render(
+  return render(withQuery(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/" element={<p>Page accueil</p>} />
@@ -48,7 +57,7 @@ function renderAt(path: string, user: User = owner) {
         </Route>
       </Routes>
     </MemoryRouter>,
-  )
+  ))
 }
 
 const menuButton = () => screen.getByRole('button', { name: 'Menu' })
@@ -155,7 +164,7 @@ function renderRouter(entries: string[], user: User = owner) {
     ] }],
     { initialEntries: entries, initialIndex: entries.length - 1 },
   )
-  render(<RouterProvider router={router} />)
+  render(withQuery(<RouterProvider router={router} />))
   return router
 }
 
@@ -210,5 +219,62 @@ describe('menu de l’ERP au téléphone : bouton « retour » et écran large (
     fireEvent.click(within(panel()).getByRole('button', { name: 'Se déconnecter' }))
     expect(screen.getByText('Page accueil')).toBeInTheDocument()
     expect(screen.queryByText('Page connexion')).toBeNull()
+  })
+})
+
+describe('pastilles du menu : le travail en attente sur toutes les pages (maquette du 28 décembre 2026)', () => {
+  const desktopNav = () => screen.getAllByRole('navigation', { name: 'Menu ERP' }).find((n) => !n.closest('dialog'))!
+
+  it('le nombre à traiter à côté de « Commandes » et « Planning », lu avec ce qu’il compte, et le total sur « Menu »', async () => {
+    counters = { orders_to_process: 4, bookings_to_confirm: 2 }
+    renderAt('/admin/planning')
+    const nav = desktopNav()
+    expect(await within(nav).findByRole('link', { name: 'Commandes, 4 à traiter' })).toHaveAttribute('href', '/admin/commandes')
+    expect(within(nav).getByRole('link', { name: 'Planning, 2 à confirmer' })).toBeInTheDocument()
+    // Rubrique ouverte (Planning) : la pastille passe en noir sur or pour rester lisible sur le fond or
+    expect(within(nav).getByTestId('pastille-bookings_to_confirm')).toHaveClass('bg-ink')
+    expect(within(nav).getByTestId('pastille-orders_to_process')).toHaveClass('bg-gold')
+    expect(screen.getByRole('button', { name: 'Menu, 6 éléments à traiter' })).toBeInTheDocument()
+    expect(counterCalls).toHaveBeenCalledWith('/admin/counters')
+    // L'onglet du navigateur aussi
+    await waitFor(() => expect(document.title).toMatch(/^\(6\)/))
+  })
+
+  it('rien à faire : aucune pastille (pas de « 0 »), titre sans nombre ; plus de 99 : « 99+ »', async () => {
+    counters = { orders_to_process: 0, bookings_to_confirm: 0 }
+    const { unmount } = renderAt('/admin')
+    await waitFor(() => expect(counterCalls).toHaveBeenCalled())
+    expect(screen.queryByTestId('pastille-orders_to_process')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('pastille-menu')).not.toBeInTheDocument()
+    expect(document.title).not.toMatch(/^\(/)
+    unmount()
+    counters = { orders_to_process: 140 }
+    renderAt('/admin')
+    expect(await within(desktopNav()).findByTestId('pastille-orders_to_process')).toHaveTextContent('99+')
+  })
+
+  it('une clé absente n’affiche rien : la caissière sans compteur de rendez-vous ne voit pas de pastille Planning', async () => {
+    counters = { orders_to_process: 3 }
+    renderAt('/admin', cashier)
+    expect(await within(desktopNav()).findByRole('link', { name: 'Commandes, 3 à traiter' })).toBeInTheDocument()
+    expect(within(desktopNav()).getByRole('link', { name: 'Planning' })).toBeInTheDocument()
+  })
+
+  it('une page qui pose son titre APRÈS les compteurs (détail d’une commande) garde le nombre devant', async () => {
+    counters = { orders_to_process: 5 }
+    document.title = 'ERP — Tableau de bord — Dabo Hair'
+    renderAt('/admin')
+    await waitFor(() => expect(document.title).toBe('(5) ERP — Tableau de bord — Dabo Hair'))
+    document.title = 'ERP — CMD-2026-000102 — Dabo Hair' // le détail de la commande arrive plus tard
+    await waitFor(() => expect(document.title).toBe('(5) ERP — CMD-2026-000102 — Dabo Hair'))
+  })
+
+  it('en quittant l’ERP, le nombre disparaît du titre de l’onglet', async () => {
+    counters = { orders_to_process: 5 }
+    document.title = 'Commandes — Dabo Hair'
+    const { unmount } = renderAt('/admin')
+    await waitFor(() => expect(document.title).toBe('(5) Commandes — Dabo Hair'))
+    unmount()
+    expect(document.title).toBe('Commandes — Dabo Hair')
   })
 })

@@ -11,6 +11,12 @@ export interface PageMeta {
   total: number
 }
 
+/** Pastilles du menu (GET /admin/counters) : une clé ABSENTE veut dire « pas votre rubrique », pas zéro */
+export interface AdminCounters {
+  orders_to_process?: number
+  bookings_to_confirm?: number
+}
+
 export interface Dashboard {
   date: string
   revenue_today: Money | null // null si l'utilisateur n'a pas la permission analytics.view

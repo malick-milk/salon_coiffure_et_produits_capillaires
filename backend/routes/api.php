@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Admin\AnalyticsController;
 use App\Http\Controllers\Api\V1\Admin\BookingAdminController;
 use App\Http\Controllers\Api\V1\Admin\CatalogAdminController;
+use App\Http\Controllers\Api\V1\Admin\CountersController;
 use App\Http\Controllers\Api\V1\Admin\CustomerAdminController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
 use App\Http\Controllers\Api\V1\Admin\DeliveryAdminController;
@@ -99,6 +100,8 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
         */
         Route::prefix('admin')->middleware('password.changed')->group(function () {
             Route::get('dashboard', DashboardController::class)->middleware('permission:orders.view|analytics.view');
+            // Pastilles du menu : au moins une des deux rubriques ; le contrôleur filtre chaque compteur
+            Route::get('counters', CountersController::class)->middleware('permission:orders.view|bookings.view');
 
             Route::middleware('permission:orders.view')->group(function () {
                 Route::get('orders', [OrderAdminController::class, 'index']);

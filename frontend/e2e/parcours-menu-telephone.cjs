@@ -36,7 +36,7 @@ async function login(page, email, pw) {
   await p.getByRole('heading', { level: 1, name: 'Tableau de bord' }).waitFor()
 
   // Fermé
-  const btn = p.getByRole('button', { name: 'Menu', exact: true })
+  const btn = p.getByRole('button', { name: /^Menu(,|$)/ }) // « Menu, 6 éléments à traiter » quand il y a du travail (28 décembre 2026)
   const bar = await btn.locator('xpath=..').boundingBox() // la barre noire = le parent du bouton « Menu »
   log(bar.height <= 60, `Barre compacte : ${Math.round(bar.height)} px (avant : environ 270 px de menu)`)
   log(await p.getByRole('navigation', { name: 'Menu ERP' }).count() === 0, 'Panneau fermé : aucun repère « Menu ERP » en double')
@@ -74,7 +74,7 @@ async function login(page, email, pw) {
 
   await p.keyboard.press('Escape')
   await panel.waitFor({ state: 'hidden' })
-  log(await p.evaluate(() => document.activeElement?.textContent?.trim()) === 'Menu', 'Échap ferme et rend le focus à « Menu »')
+  log(await p.evaluate(() => document.activeElement?.getAttribute('aria-controls')) === 'menu-erp-telephone', 'Échap ferme et rend le focus à « Menu »')
   log(await scrollsAgain(p), 'Échap : la page défile de nouveau')
 
   // Fermetures au doigt

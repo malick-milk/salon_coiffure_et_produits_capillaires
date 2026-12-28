@@ -433,7 +433,7 @@ Le même parcours tourne tout seul : `node frontend/e2e/parcours-prix-membre.cjs
 |---|---|
 | Se connecter avec `mariama@client.test` / `demo-dabo-2026` | Cloche avec **1** dans l'en-tête ; « Notifications 1 » dans le menu du compte |
 | Vue d'ensemble | Carte « Votre resserrage approche » en tête : twist simple fait il y a 30 jours |
-| « Réserver mon resserrage » | La réservation s'ouvre avec le « Resserrage twist simple » déjà choisi |
+| « Réserver mon resserrage » | La réservation s'ouvre directement sur « Avec qui ? », le « Resserrage twist simple » déjà choisi |
 | Rubrique Notifications | La pastille disparaît ; « Me le rappeler dans 1 semaine » retire le rappel |
 | http://localhost:8025 (Mailpit) | E-mail « Mariama, votre resserrage approche » : en-tête noir avec le logo, bouton doré, lien de désinscription |
 | Cliquer « Ne plus recevoir les rappels » dans l'e-mail, puis confirmer | « C’est noté » |
@@ -458,3 +458,17 @@ Le même parcours tourne tout seul : `node frontend/e2e/parcours-prix-membre.cjs
 | « La photo dépasse 2 Mo » | Le navigateur n'a pas pu réduire la photo (format HEIC de l'iPhone, par exemple) | Réglages de l'iPhone → Appareil photo → Formats → « Le plus compatible » (JPEG), ou envoyer une capture |
 | `git add` : `pathspec … did not match any files` | Le fichier n'est pas à cet endroit, ou porte un autre nom | Vérifier avec `ls` le dossier et le nom exact |
 
+## Réservation sans bouton « Continuer » et pastilles de l'ERP (28 décembre 2026)
+
+| À vérifier (sur http://localhost:5173) | Résultat attendu |
+|---|---|
+| `/reserver` : toucher « Twist simple » | La carte s'allume en or avec une coche, puis « 2. Avec qui ? » arrive seule (0,3 s) |
+| Toucher une coiffeuse | « 3. Date et heure » arrive seule |
+| Toucher une date | Les créneaux s'affichent, on reste sur l'étape 3 |
+| Toucher une heure | « 4. Vos coordonnées » arrive ; il faut toujours cliquer « Envoyer la demande » |
+| Toucher deux fois très vite une prestation | On arrive à l'étape 2, jamais directement à l'étape 3 |
+| « Retour » (en haut de l'étape) | Revient à l'étape précédente, le choix déjà fait reste coché |
+| ERP connecté en `admin@dabohair.test` | Pastille or à côté de « Commandes » (même nombre que « À traiter » du tableau de bord) et de « Planning » (rendez-vous à confirmer) |
+| Confirmer une commande en attente | La pastille « Commandes » baisse de 1 tout de suite |
+| Onglet du navigateur | « (N) … — Dabo Hair » ; le nombre disparaît en quittant l'ERP |
+| Téléphone (390 px) | Le bouton « Menu » porte le total ; le menu ouvert montre le détail |

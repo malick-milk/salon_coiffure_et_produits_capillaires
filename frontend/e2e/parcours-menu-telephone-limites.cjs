@@ -35,7 +35,7 @@ async function login(page, email, pw) {
   await login(p, 'admin@dabohair.test', 'admin-dabo-2026')
   await p.goto(BASE + '/admin')
   await p.getByRole('heading', { level: 1, name: 'Tableau de bord' }).waitFor()
-  const btn = p.getByRole('button', { name: 'Menu', exact: true })
+  const btn = p.getByRole('button', { name: /^Menu(,|$)/ }) // « Menu, 6 éléments à traiter » quand il y a du travail (28 décembre 2026)
   const panel = p.getByRole('dialog', { name: 'Menu' })
 
   // 1. « Retour » vers une autre page, panneau ouvert

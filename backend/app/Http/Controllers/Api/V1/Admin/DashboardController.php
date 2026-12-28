@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Enums\BookingStatus;
-use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
@@ -53,9 +52,9 @@ class DashboardController extends Controller
             'revenue_month' => $canSeeMoney ? $revenue($monthStart, now()) : null,
             'revenue_prev_month_same_period' => $canSeeMoney ? $revenue($prevStart, $prevSamePoint) : null,
             'orders_today' => Order::query()->where('placed_at', '>=', $today)->count(),
-            'orders_to_process' => Order::query()->whereIn('status', [OrderStatus::Pending, OrderStatus::Confirmed, OrderStatus::Preparing])->count(),
+            'orders_to_process' => Order::query()->toProcess()->count(),
             'bookings_today' => Booking::query()->whereDate('starts_at', $today)->whereNot('status', BookingStatus::Cancelled)->count(),
-            'bookings_to_confirm' => Booking::query()->where('status', BookingStatus::Pending)->where('starts_at', '>=', now())->count(),
+            'bookings_to_confirm' => Booking::query()->toConfirm()->count(),
             'new_customers_month' => Customer::query()->where('created_at', '>=', $monthStart)->count(),
             'agenda' => Booking::query()->whereDate('starts_at', $today)->whereNot('status', BookingStatus::Cancelled)
                 ->with(['customer', 'stylist'])->orderBy('starts_at')->get()

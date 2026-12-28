@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { http } from '@/lib/http'
 import type { BookingStatus, OrderStatus } from '@/types/api'
 import type {
-  AdminBooking, BrandOption, CategoryOption, AdminDeliveryZone, AdminPromotion, DeliveryOverview, NewBundle, NewProduct, NewPurchaseReceipt, ProductChanges, ProductHistoryEntry, PromotionInput, PromotionResults, PurchaseReceipt, AdminOrderDetail, AdminOrderRow, AdminProduct, AuditEntry, CostCategory, Dashboard,
+  AdminBooking, BrandOption, CategoryOption, AdminDeliveryZone, AdminPromotion, DeliveryOverview, NewBundle, NewProduct, NewPurchaseReceipt, ProductChanges, ProductHistoryEntry, PromotionInput, PromotionResults, PurchaseReceipt, AdminOrderDetail, AdminOrderRow, AdminProduct, AuditEntry, CostCategory, AdminCounters, Dashboard,
   AdminPickupPoint, AdminSurvey, PageMeta, PickupPointDetail, PickupPointsIndex, StatementPreview, PaymentMethod, ProductionBatch, RoleWithPermissions, StaffRole, StaffUser, StockMovementRow, SurveyFilter, SurveyStats,
 } from '@/types/admin'
 import type { CustomersPage, QuizRow, HrCreateInput, HrIndex, HrInput, HrOptions, HrSheet, StylistAdminRow, AbsenceInput } from '@/types/admin'
@@ -17,6 +17,14 @@ const A = '/admin'
 
 // ---------- Lectures ----------
 export const useDashboard = () => useQuery({ queryKey: ['admin', 'dashboard'], queryFn: () => get<Dashboard>(`${A}/dashboard`), refetchInterval: 60_000 })
+
+/**
+ * Pastilles du menu (maquette validée le 28 décembre 2026) : relues chaque minute.
+ * TanStack Query met l'intervalle en PAUSE quand l'onglet est caché (refetchIntervalInBackground: false)
+ * et relit au retour sur l'onglet. `retry: false` : une session expirée (401) ne relance pas en boucle.
+ */
+export const useAdminCounters = (enabled: boolean) =>
+  useQuery({ queryKey: ['admin', 'counters'], queryFn: () => get<AdminCounters>(`${A}/counters`), enabled, refetchInterval: 60_000, refetchIntervalInBackground: false, refetchOnWindowFocus: true, retry: false })
 
 export const useAdminOrders = (filters: { status?: string; payment_status?: string; search?: string; page?: number }) =>
   useQuery({ queryKey: ['admin', 'orders', filters], queryFn: () => getPage<AdminOrderRow>(`${A}/orders`, filters), placeholderData: keepPreviousData })
@@ -49,7 +57,8 @@ export const useAudit = (filters: { log?: string; page?: number }) =>
 /** Après une action, on invalide ce qui a changé : les listes et le tableau de bord se rechargent */
 function useAdminMutation<TVars, TResult>(fn: (v: TVars) => Promise<TResult>, invalidate: string[][]) {
   const qc = useQueryClient()
-  return useMutation({ mutationFn: fn, onSuccess: () => invalidate.forEach((key) => qc.invalidateQueries({ queryKey: key })) })
+  // Les pastilles du menu suivent TOUTE action de l'ERP (commande confirmée, rendez-vous annulé…) sans attendre la minute
+  return useMutation({ mutationFn: fn, onSuccess: () => [...invalidate, ['admin', 'counters']].forEach((key) => qc.invalidateQueries({ queryKey: key })) })
 }
 
 export const useChangeOrderStatus = (reference: string) =>

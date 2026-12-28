@@ -60,7 +60,7 @@ const log = (ok, msg) => { if (!ok) failures++; console.log(`${ok ? 'OK  ' : 'FA
   await page.getByRole('link', { name: /Réserver mon resserrage/ }).click()
   await page.waitForURL('**/reserver?prestation=resserrage-twist')
   await page.locator('aside').getByText('Resserrage twist simple').waitFor() // attendre le chargement des prestations
-  log(await page.getByRole('button', { name: 'Continuer' }).isEnabled(), 'Réserver : le « Resserrage twist simple » est déjà choisi (Continuer actif)')
+  log(await page.getByRole('heading', { name: /Étape 2 sur 4 : Avec qui/ }).isVisible(), 'Réserver : le « Resserrage twist simple » est déjà choisi, on arrive sur le choix de la coiffeuse')
   await page.goto(BASE + '/compte/notifications')
   await page.getByRole('link', { name: 'Notifications', exact: true }).first().waitFor()
   // La page marque les notifications lues puis recharge le compteur : on ATTEND la disparition (CI plus lente).

@@ -3,9 +3,13 @@
  * L'état du tunnel est géré par un « reducer » : une fonction qui reçoit l'état actuel et une
  * action, et renvoie le nouvel état. Toutes les transitions sont au même endroit, donc faciles
  * à lire et à tester.
+ *
+ * AVANCE AUTOMATIQUE (maquette validée le 28 décembre 2026) : aux étapes 1 à 3, toucher une réponse ouvre
+ * la question suivante, sans bouton « Continuer ». L'étape 4 garde « Envoyer la demande » : un formulaire
+ * avec un accord ne part jamais sans un geste clair de la cliente.
  */
-import { Bell, CalendarCheck, CalendarClock, Check } from 'lucide-react'
-import { useEffect, useReducer, useState } from 'react'
+import { Bell, CalendarCheck, CalendarClock, Check, ChevronLeft } from 'lucide-react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Seo } from '@/components/common/Seo'
 import { QueryError } from '@/components/common/States'
@@ -19,6 +23,7 @@ import type { MissingItem } from '@/lib/missingFields'
 import { apiErrorMessage, apiErrorStatus, type ValidationErrorBody } from '@/lib/http'
 import { useMe } from '@/features/auth/hooks'
 import type { BookingConfirmation, Service } from '@/types/api'
+import { ADVANCE_DELAY_MS, isGhostTap } from '../autoAdvance'
 import { BookingSummary, DateTimeStep, ServiceStep, Stepper, StylistStep } from '../components/BookingSteps'
 import { ContactStep, type ContactSetError } from '../components/ContactStep'
 import { useBusinessHours, useCreateBooking, useServices, useStylists } from '../hooks'
@@ -38,10 +43,14 @@ type Action =
   | { type: 'service'; id: number }
   /** Réservation express depuis l'accueil (24 novembre 2026) : prestation, coiffeuse « peu importe » et créneau déjà choisis */
   | { type: 'express'; serviceId: number; date: string; time: string }
+  /** Prestation déjà choisie par un lien (rappel de resserrage, bannière Twists) : on arrive sur l'étape 2 */
+  | { type: 'preselect'; serviceId: number }
   | { type: 'stylist'; value: number | 'any' }
   | { type: 'date'; date: string }
   | { type: 'time'; time: string }
   | { type: 'next' }
+  /** Avance automatique, envoyée 0,3 s après une réponse : `from` = l'étape où la réponse a été donnée */
+  | { type: 'advance'; from: State['step'] }
   | { type: 'back' }
   | { type: 'slotTaken' }
   | { type: 'confirmed'; confirmation: BookingConfirmation }
@@ -53,8 +62,10 @@ export function bookingReducer(state: State, action: Action): State {
   switch (action.type) {
     case 'express': // un créneau touché sur l'accueil : directement la dernière étape (coordonnées)
       return { ...state, step: 4, serviceId: action.serviceId, stylist: 'any', date: action.date, time: action.time }
-    case 'service': // changer de prestation invalide le coiffeur et l'heure choisis
-      return { ...state, serviceId: action.id, stylist: null, time: null }
+    case 'service': // changer de prestation invalide le coiffeur et l'heure choisis (retoucher la même : rien ne change)
+      return action.id === state.serviceId ? state : { ...state, serviceId: action.id, stylist: null, time: null }
+    case 'preselect':
+      return { ...state, step: 2, serviceId: action.serviceId, stylist: null, time: null }
     case 'stylist':
       return { ...state, stylist: action.value, time: null }
     case 'date':
@@ -63,6 +74,10 @@ export function bookingReducer(state: State, action: Action): State {
       return { ...state, time: action.time }
     case 'next':
       return canContinue(state) ? { ...state, step: (state.step + 1) as State['step'] } : state
+    case 'advance':
+      // Double toucher, ou « Retour » pendant le délai : la cliente n'est plus sur l'étape de la réponse → on ignore.
+      // Sans cette garde, deux touchers rapides sur l'étape 1 feraient sauter l'étape 2.
+      return state.step === action.from && canContinue(state) ? { ...state, step: (state.step + 1) as State['step'] } : state
     case 'back':
       return { ...state, step: Math.max(1, state.step - 1) as State['step'] }
     case 'slotTaken': // conflit 409 : retour au choix de l'heure
@@ -74,6 +89,8 @@ export function bookingReducer(state: State, action: Action): State {
   }
 }
 
+const STEP_TITLES = ['Choisissez votre prestation', 'Avec qui ?', 'Date et heure', 'Vos coordonnées']
+
 export function canContinue(s: State): boolean {
   if (s.step === 1) return s.serviceId !== null
   if (s.step === 2) return s.stylist !== null
@@ -82,6 +99,22 @@ export function canContinue(s: State): boolean {
 }
 
 const CONTACT_FORM_ID = 'booking-contact-form'
+
+/**
+ * Un SEUL minuteur d'avance à la fois : chaque nouvelle réponse remplace le précédent, « Retour » l'annule,
+ * et il est nettoyé si la page se ferme (comme un `finally`). Sans délai si le téléphone demande moins de mouvements.
+ */
+function useAutoAdvance(dispatch: React.Dispatch<Action>) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const cancel = () => { if (timer.current) clearTimeout(timer.current); timer.current = null }
+  useEffect(() => cancel, [])
+  const schedule = (from: State['step']) => {
+    cancel()
+    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    timer.current = setTimeout(() => { timer.current = null; dispatch({ type: 'advance', from }) }, reduced ? 0 : ADVANCE_DELAY_MS)
+  }
+  return { schedule, cancel }
+}
 
 export function BookingPage() {
   const [state, dispatch] = useReducer(bookingReducer, initialState)
@@ -100,8 +133,26 @@ export function BookingPage() {
     const match = wanted && services.data?.find((s) => s.slug === wanted)
     if (!match || state.serviceId !== null) return
     if (express) dispatch({ type: 'express', serviceId: match.id, date: wantedDate!, time: wantedTime! })
-    else dispatch({ type: 'service', id: match.id })
+    else dispatch({ type: 'preselect', serviceId: match.id })
   }, [wanted, services.data]) // eslint-disable-line react-hooks/exhaustive-deps
+  const advance = useAutoAdvance(dispatch)
+  const goBack = () => { advance.cancel(); dispatch({ type: 'back' }) }
+  // Nouvelle étape : le focus va sur son titre (lu par le lecteur d'écran, et la page remonte jusqu'à lui sur téléphone).
+  // Pas au premier affichage : la page s'ouvre normalement, en haut.
+  const stepTitle = useRef<HTMLHeadingElement>(null)
+  const firstRender = useRef(true)
+  const stepOpenedAt = useRef(-Infinity) // première étape : rien à ignorer
+  const previousStep = useRef(state.step)
+  useEffect(() => {
+    // Seulement en AVANÇANT : le toucher fantôme vient d'un double toucher qui a fait avancer. Après « Retour »
+    // ou « Nouvelle réservation », la cliente doit pouvoir répondre tout de suite.
+    if (state.step > previousStep.current) stepOpenedAt.current = performance.now()
+    previousStep.current = state.step
+    if (firstRender.current) { firstRender.current = false; return }
+    stepTitle.current?.focus()
+  }, [state.step])
+  /** Une réponse de la cliente, sauf le toucher fantôme d'un double toucher sur l'étape précédente */
+  const answer = (fn: () => void) => { if (!isGhostTap(stepOpenedAt.current, performance.now())) fn() }
   const stylists = useStylists(state.serviceId)
   const hours = useBusinessHours()
   const createBooking = useCreateBooking()
@@ -168,8 +219,16 @@ export function BookingPage() {
 
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
           <section aria-labelledby="step-title" className="flex min-w-0 flex-1 flex-col gap-7 rounded-[20px] border border-ink-line bg-ink-soft p-5 sm:p-8">
-            <h2 id="step-title" className="font-display text-[28px] font-semibold">
-              {expressStep ? 'Confirmer votre rendez-vous' : `${state.step}. ${['Choisissez votre prestation', 'Avec qui ?', 'Date et heure', 'Vos coordonnées'][state.step - 1]}`}
+            {/* « Retour » en haut, à portée de pouce : sans bouton « Continuer », c'est le seul bouton de navigation des étapes 2 et 3 */}
+            {state.step > 1 && !expressStep && (
+              <button type="button" onClick={goBack} className="-mb-4 flex min-h-11 items-center gap-1 self-start pr-2 text-[15px] font-semibold text-gold">
+                <ChevronLeft className="size-5" aria-hidden="true" />Retour
+              </button>
+            )}
+            <h2 id="step-title" ref={stepTitle} tabIndex={-1} className="font-display text-[28px] font-semibold outline-none">
+              {expressStep ? 'Confirmer votre rendez-vous' : (
+                <><span className="sr-only">Étape {state.step} sur 4 : </span><span aria-hidden="true">{state.step}. </span>{STEP_TITLES[state.step - 1]}</>
+              )}
             </h2>
 
             {/* Réservation express : le créneau choisi sur l'accueil, en tête (sur téléphone, le récapitulatif est tout en bas) */}
@@ -178,7 +237,7 @@ export function BookingPage() {
                 <strong className="text-base">{service.name} · {formatPrice(service.price)}</strong>
                 <span className="text-[15px] text-[#e6e1d6]">{formatLongDate(state.date)}, {state.time} – {addMinutes(state.time, service.duration_minutes)}</span>
                 <span className="text-sm text-[#c9c4b8]">Avec la première coiffeuse libre</span>
-                <button type="button" onClick={() => dispatch({ type: 'back' })} className="self-start py-1.5 text-sm font-semibold text-gold underline underline-offset-4">Changer de créneau</button>
+                <button type="button" onClick={goBack} className="self-start py-1.5 text-sm font-semibold text-gold underline underline-offset-4">Changer de créneau</button>
               </div>
             )}
 
@@ -192,9 +251,9 @@ export function BookingPage() {
               <div className="grid gap-4 sm:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-36" />)}</div>
             ) : (
               <>
-                {state.step === 1 && <ServiceStep services={services.data!} selectedId={state.serviceId} onSelect={(id) => dispatch({ type: 'service', id })} />}
+                {state.step === 1 && <ServiceStep services={services.data!} selectedId={state.serviceId} onSelect={(id) => answer(() => { dispatch({ type: 'service', id }); advance.schedule(1) })} />}
                 {state.step === 2 &&
-                  (stylists.isPending ? <Skeleton className="h-32" /> : <StylistStep stylists={stylists.data ?? []} selected={state.stylist} onSelect={(value) => dispatch({ type: 'stylist', value })} />)}
+                  (stylists.isPending ? <Skeleton className="h-32" /> : <StylistStep stylists={stylists.data ?? []} selected={state.stylist} onSelect={(value) => answer(() => { dispatch({ type: 'stylist', value }); advance.schedule(2) })} />)}
                 {state.step === 3 && state.serviceId !== null && (
                   <DateTimeStep
                     serviceId={state.serviceId}
@@ -202,8 +261,8 @@ export function BookingPage() {
                     hours={hours.data!}
                     date={state.date}
                     time={state.time}
-                    onDate={(date) => dispatch({ type: 'date', date })}
-                    onTime={(time) => dispatch({ type: 'time', time })}
+                    onDate={(date) => answer(() => { advance.cancel(); dispatch({ type: 'date', date }) })}
+                    onTime={(time) => answer(() => { dispatch({ type: 'time', time }); advance.schedule(3) })}
                   />
                 )}
                 {state.step === 4 && <ContactStep formId={CONTACT_FORM_ID} onSubmit={submit} onMissingChange={setMissing} />}
@@ -216,16 +275,14 @@ export function BookingPage() {
 
             {state.step === 4 && <MissingFieldsSummary items={missing} />}
 
-            <div className="flex justify-between gap-3 border-t border-ink-line pt-6">
-              <Button variant="outline" disabled={state.step === 1} onClick={() => dispatch({ type: 'back' })}>Retour</Button>
-              {state.step < 4 ? (
-                <Button disabled={!canContinue(state)} onClick={() => dispatch({ type: 'next' })}>Continuer</Button>
-              ) : (
+            {/* Étapes 1 à 3 : plus de bouton « Continuer », la réponse fait avancer. Étape 4 : l'envoi reste un geste volontaire. */}
+            {state.step === 4 && (
+              <div className="flex justify-end gap-3 border-t border-ink-line pt-6">
                 <Button type="submit" form={CONTACT_FORM_ID} disabled={createBooking.isPending}>
                   {createBooking.isPending ? 'Envoi…' : expressStep ? 'Réserver ce créneau' : 'Envoyer la demande'}
                 </Button>
-              )}
-            </div>
+              </div>
+            )}
           </section>
 
           <BookingSummary service={service} stylistName={stylistName} date={state.date} time={state.time} />

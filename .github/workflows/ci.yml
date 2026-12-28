@@ -210,6 +210,10 @@ jobs:
         run: (cd backend && php artisan migrate:fresh --seed --force) && node frontend/e2e/parcours-menu-telephone.cjs captures
       - name: Menu de l'ERP au téléphone, cas limites (base remise à zéro)
         run: (cd backend && php artisan migrate:fresh --seed --force) && node frontend/e2e/parcours-menu-telephone-limites.cjs captures
+      - name: Réservation, chaque réponse ouvre la question suivante (base remise à zéro)
+        run: (cd backend && php artisan migrate:fresh --seed --force) && node frontend/e2e/parcours-reservation-avance.cjs captures
+      - name: Pastilles « à traiter » du menu de l'ERP (base remise à zéro)
+        run: (cd backend && php artisan migrate:fresh --seed --force) && node frontend/e2e/parcours-pastilles-erp.cjs captures
       - name: Concurrence et charge (base remise à zéro)
         run: (cd backend && php artisan migrate:fresh --seed --force) && node backend/tests/charge/concurrence.mjs
       - name: Concurrence de l'accord aux offres (base remise à zéro)

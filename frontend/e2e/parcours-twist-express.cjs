@@ -62,9 +62,8 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
   await gSlots.nth(1).click()
   await guest.getByRole('heading', { name: 'Confirmer votre rendez-vous' }).waitFor()
   await guest.getByRole('button', { name: 'Changer de créneau' }).click()
-  await guest.getByRole('heading', { name: '3. Date et heure' }).waitFor()
+  await guest.getByRole('heading', { name: /Étape 3 sur 4 : Date et heure/ }).waitFor()
   log(true, '« Changer de créneau » ramène au choix de la date et de l’heure')
-  await guest.getByRole('button', { name: 'Continuer' }).waitFor()
 
   // 3. Visiteuse sans compte : créneau, coordonnées, accord, réserver
   await guest.goto(BASE + '/')
@@ -82,8 +81,8 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
   await guest.goto(BASE + '/')
   await guest.getByRole('img', { name: /Twists sur vos propres cheveux/ }).click()
   await guest.waitForURL('**/reserver?prestation=twist-simple')
-  await guest.getByRole('heading', { name: '1. Choisissez votre prestation' }).waitFor()
-  log(await guest.getByRole('button', { name: 'Continuer' }).isEnabled(), 'Bannière Twists : la réservation s’ouvre avec « Twist simple » déjà choisi')
+  await guest.getByRole('heading', { name: /Étape 2 sur 4 : Avec qui/ }).waitFor()
+  log(await guest.locator('aside').getByText('Twist simple').count() > 0, 'Bannière Twists : « Twist simple » déjà choisi, la réservation s’ouvre sur le choix de la coiffeuse')
 
   log(errors.length === 0, `Console : ${errors.length} erreur(s) JavaScript${errors.length ? ' → ' + errors.join(' | ') : ''}`)
   await browser.close()
