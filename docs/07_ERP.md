@@ -517,3 +517,22 @@ sans lui, `from` et `to` restent obligatoires (la vue « Semaine » ne change pa
 
 Tests : `AdminCountersTest` (2 tests de plus), `AdminLayout.test.tsx` (liens des pastilles), `waitingSince.test.ts`,
 parcours `parcours-listes-a-traiter`.
+
+## 20. Les rôles arrivent par migration (29 décembre 2026)
+
+**Le bug.** « There is no role named `analyst` for guard `web` » sur Équipe et rôles. Le rôle analyste (20 décembre)
+n'était créé que par le *seeder* ; une base installée avant ne l'a jamais reçu, car `php artisan migrate`
+ne lance pas les seeders. Et `User::role([...])` de Spatie lève une erreur dès qu'**un** des rôles demandés manque.
+
+**Point de cours : seeder ou migration ?**
+- Un *seeder* remplit une base **neuve** (données de démonstration, ou de départ). On ne le relance pas sur la production.
+- Une *migration* fait évoluer **toutes** les bases existantes, une seule fois chacune (Laravel note ce qui a été joué
+  dans la table `migrations`).
+- Les rôles et permissions sont des données **dont le code a besoin pour fonctionner** : leur ajout doit donc passer
+  par une migration. `2026_12_29_100000_sync_roles_and_permissions.php` relance le seeder des rôles, qui est
+  *idempotent* (`findOrCreate`, `syncPermissions` : le rejouer ne crée pas de doublon).
+
+**Règle pour la suite :** chaque nouveau rôle ou nouvelle permission dans `RolesAndPermissionsSeeder` s'accompagne
+d'une migration du même type. Et la liste du personnel utilise `User::staff()` (`whereHas`), qui ne plante pas si un rôle manque.
+
+Test : `RolesAJourTest` (base « d'avant » simulée : page 500 sur l'ancien code).

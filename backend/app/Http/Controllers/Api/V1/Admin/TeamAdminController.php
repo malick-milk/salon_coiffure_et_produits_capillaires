@@ -27,7 +27,8 @@ class TeamAdminController extends Controller
 
     public function users(): JsonResponse
     {
-        $users = User::query()->role(self::STAFF_ROLES)->with('roles')->orderBy('first_name')->get();
+        // whereHas plutôt que ->role() : ->role() lève une erreur si UN des rôles n'existe pas encore dans la base
+        $users = User::query()->staff()->with('roles')->orderBy('first_name')->get();
 
         return response()->json(['data' => $users->map(fn (User $u) => $this->userRow($u))]);
     }

@@ -448,7 +448,7 @@ class HrAdminController extends Controller
     private function options(): array
     {
         return [
-            'users' => User::query()->role(TeamAdminController::STAFF_ROLES)->orderBy('first_name')->get()
+            'users' => User::query()->staff()->orderBy('first_name')->get()
                 ->map(fn (User $u) => ['id' => $u->id, 'name' => trim($u->first_name.' '.$u->last_name)]),
             'stylists' => Stylist::query()->orderBy('display_name')->get()->map(fn (Stylist $s) => ['id' => $s->id, 'name' => $s->display_name]),
         ];

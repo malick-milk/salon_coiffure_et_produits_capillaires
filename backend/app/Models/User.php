@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Http\Controllers\Api\V1\Admin\TeamAdminController;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -71,5 +73,16 @@ class User extends Authenticatable
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->useLogName('users')->logOnly(['first_name', 'last_name', 'email', 'phone', 'is_active'])->logOnlyDirty()->dontSubmitEmptyLogs();
+    }
+
+    /**
+     * Comptes du personnel (rôles de l'ERP). Sans erreur si un rôle manque encore dans la base, contrairement à
+     * ->role([...]) de Spatie qui lève « There is no role named … » (bug du 29 décembre 2026).
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeStaff(Builder $query): void
+    {
+        $query->whereHas('roles', fn (Builder $q) => $q->whereIn('name', TeamAdminController::STAFF_ROLES));
     }
 }
