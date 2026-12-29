@@ -26,14 +26,18 @@ export const useDashboard = () => useQuery({ queryKey: ['admin', 'dashboard'], q
 export const useAdminCounters = (enabled: boolean) =>
   useQuery({ queryKey: ['admin', 'counters'], queryFn: () => get<AdminCounters>(`${A}/counters`), enabled, refetchInterval: 60_000, refetchIntervalInBackground: false, refetchOnWindowFocus: true, retry: false })
 
-export const useAdminOrders = (filters: { status?: string; payment_status?: string; search?: string; page?: number }) =>
+export const useAdminOrders = (filters: { status?: string; payment_status?: string; search?: string; page?: number; to_process?: 1 }) =>
   useQuery({ queryKey: ['admin', 'orders', filters], queryFn: () => getPage<AdminOrderRow>(`${A}/orders`, filters), placeholderData: keepPreviousData })
 
 export const useAdminOrder = (reference: string) =>
   useQuery({ queryKey: ['admin', 'order', reference], queryFn: () => get<AdminOrderDetail>(`${A}/orders/${encodeURIComponent(reference)}`) })
 
-export const useAdminBookings = (from: string, to: string) =>
-  useQuery({ queryKey: ['admin', 'bookings', from, to], queryFn: () => get<AdminBooking[]>(`${A}/bookings`, { from, to }), placeholderData: keepPreviousData })
+export const useAdminBookings = (from: string, to: string, enabled = true) =>
+  useQuery({ queryKey: ['admin', 'bookings', from, to], queryFn: () => get<AdminBooking[]>(`${A}/bookings`, { from, to }), placeholderData: keepPreviousData, enabled })
+
+/** Vue « À confirmer » du planning : tous les rendez-vous en attente à venir, toutes semaines confondues */
+export const useBookingsToConfirm = (enabled: boolean) =>
+  useQuery({ queryKey: ['admin', 'bookings', 'to-confirm'], queryFn: () => get<AdminBooking[]>(`${A}/bookings`, { to_confirm: 1 }), enabled })
 
 export const useAdminProducts = () => useQuery({ queryKey: ['admin', 'products'], queryFn: () => get<AdminProduct[]>(`${A}/products`) })
 

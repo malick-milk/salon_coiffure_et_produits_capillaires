@@ -229,8 +229,11 @@ describe('pastilles du menu : le travail en attente sur toutes les pages (maquet
     counters = { orders_to_process: 4, bookings_to_confirm: 2 }
     renderAt('/admin/planning')
     const nav = desktopNav()
-    expect(await within(nav).findByRole('link', { name: 'Commandes, 4 à traiter' })).toHaveAttribute('href', '/admin/commandes')
-    expect(within(nav).getByRole('link', { name: 'Planning, 2 à confirmer' })).toBeInTheDocument()
+    // Du travail en attente : la rubrique ouvre directement la liste à traiter (maquette du 29 décembre 2026)
+    expect(await within(nav).findByRole('link', { name: 'Commandes, 4 à traiter' })).toHaveAttribute('href', '/admin/commandes?vue=a-traiter')
+    expect(within(nav).getByRole('link', { name: 'Planning, 2 à confirmer' })).toHaveAttribute('href', '/admin/planning?vue=a-confirmer')
+    // Planning est la page ouverte (/admin/planning sans ?vue) : la rubrique reste signalée comme courante
+    expect(within(nav).getByRole('link', { name: 'Planning, 2 à confirmer' })).toHaveAttribute('aria-current', 'page')
     // Rubrique ouverte (Planning) : la pastille passe en noir sur or pour rester lisible sur le fond or
     expect(within(nav).getByTestId('pastille-bookings_to_confirm')).toHaveClass('bg-ink')
     expect(within(nav).getByTestId('pastille-orders_to_process')).toHaveClass('bg-gold')
@@ -257,7 +260,8 @@ describe('pastilles du menu : le travail en attente sur toutes les pages (maquet
     counters = { orders_to_process: 3 }
     renderAt('/admin', cashier)
     expect(await within(desktopNav()).findByRole('link', { name: 'Commandes, 3 à traiter' })).toBeInTheDocument()
-    expect(within(desktopNav()).getByRole('link', { name: 'Planning' })).toBeInTheDocument()
+    // Rien à confirmer pour elle : le lien mène au planning habituel
+    expect(within(desktopNav()).getByRole('link', { name: 'Planning' })).toHaveAttribute('href', '/admin/planning')
   })
 
   it('une page qui pose son titre APRÈS les compteurs (détail d’une commande) garde le nombre devant', async () => {

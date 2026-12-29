@@ -1,8 +1,8 @@
 /** Commandes : liste filtrable, puis détail avec les actions permises par la machine à états */
 import axios from 'axios'
 import { ChevronLeft, FileText } from 'lucide-react'
-import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import { Seo } from '@/components/common/Seo'
 import { QueryError } from '@/components/common/States'
 import { StatusBadge } from '@/components/common/StatusBadge'
@@ -13,7 +13,9 @@ import { formatPrice, fulfillmentLabel } from '@/lib/format'
 import { apiErrorMessage, type ValidationErrorBody } from '@/lib/http'
 import type { OrderStatus } from '@/types/api'
 import type { PaymentMethod } from '@/types/admin'
-import { invoicePdfUrl, useAdminOrder, useAdminOrders, useChangeOrderStatus, useRecordPayment } from '../api'
+import { invoicePdfUrl, useAdminCounters, useAdminOrder, useAdminOrders, useChangeOrderStatus, useRecordPayment } from '../api'
+import { ViewTabs } from '../components/ViewTabs'
+import { waitingSince } from '../waitingSince'
 import { AdminField, AdminInput, AdminSelect, Card, dateTime, Feedback, PageHeader, Table } from '../components/ui'
 
 const ACTION_LABELS: Record<OrderStatus, string> = {
@@ -39,9 +41,15 @@ export function firstError(error: unknown): string {
 
 export function OrdersPage() {
   const [params, setParams] = useSearchParams()
-  const filters = { status: params.get('status') ?? undefined, payment_status: params.get('payment_status') ?? undefined, search: params.get('search') ?? undefined, page: Number(params.get('page') ?? 1) }
+  // Vue « À traiter » (lien de la pastille du menu) : mêmes commandes que le compteur, la plus ancienne en premier
+  const toProcess = params.get('vue') === 'a-traiter'
+  const filters = { status: toProcess ? undefined : params.get('status') ?? undefined, payment_status: params.get('payment_status') ?? undefined, search: params.get('search') ?? undefined, page: Number(params.get('page') ?? 1), ...(toProcess ? { to_process: 1 as const } : {}) }
   const orders = useAdminOrders(filters)
+  const waiting = useAdminCounters(true).data?.orders_to_process
   const [search, setSearch] = useState(filters.search ?? '')
+  // Le champ suit l'adresse : en changeant d'onglet, la recherche quitte l'URL, le champ se vide aussi
+  // (sinon la liste paraît filtrée alors qu'elle ne l'est plus — revue QA du 29 décembre 2026)
+  useEffect(() => setSearch(filters.search ?? ''), [filters.search])
   const update = (key: string, value: string) => {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
@@ -53,16 +61,23 @@ export function OrdersPage() {
   return (
     <>
       <Seo title="ERP — Commandes" />
-      <PageHeader title="Commandes" subtitle={orders.data ? `${orders.data.meta.total} commande(s)` : undefined} />
+      <PageHeader title="Commandes" subtitle={orders.data ? (toProcess ? `${orders.data.meta.total} commande(s) à traiter · la plus ancienne en premier` : `${orders.data.meta.total} commande(s)`) : undefined} />
+      <ViewTabs tabs={[
+        { label: 'À traiter', to: '?vue=a-traiter', active: toProcess, count: waiting },
+        { label: 'Toutes', to: '?', active: !toProcess },
+      ]} />
       <Card>
         <form role="search" className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); update('search', search.trim()) }}>
           <div className="min-w-56 flex-1"><AdminField label="Rechercher (référence, client, téléphone)" htmlFor="o-search"><AdminInput id="o-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} /></AdminField></div>
-          <AdminField label="Statut" htmlFor="o-status">
-            <AdminSelect id="o-status" value={filters.status ?? ''} onChange={(e) => update('status', e.target.value)}>
-              <option value="">Tous</option>
-              {(Object.keys(STATUS_FILTERS) as OrderStatus[]).map((s) => <option key={s} value={s}>{STATUS_FILTERS[s]}</option>)}
-            </AdminSelect>
-          </AdminField>
+          {/* « À traiter » fixe déjà les statuts (en attente, confirmée, en préparation) : pas de second filtre contradictoire */}
+          {!toProcess && (
+            <AdminField label="Statut" htmlFor="o-status">
+              <AdminSelect id="o-status" value={filters.status ?? ''} onChange={(e) => update('status', e.target.value)}>
+                <option value="">Tous</option>
+                {(Object.keys(STATUS_FILTERS) as OrderStatus[]).map((s) => <option key={s} value={s}>{STATUS_FILTERS[s]}</option>)}
+              </AdminSelect>
+            </AdminField>
+          )}
           <AdminField label="Paiement" htmlFor="o-pay">
             <AdminSelect id="o-pay" value={filters.payment_status ?? ''} onChange={(e) => update('payment_status', e.target.value)}>
               <option value="">Tous</option><option value="unpaid">À encaisser</option><option value="paid">Payée</option>
@@ -71,12 +86,15 @@ export function OrdersPage() {
           <Button type="submit" variant="erpPrimary" size="sm">Filtrer</Button>
         </form>
         {orders.isError ? <QueryError message={apiErrorMessage(orders.error)} onRetry={() => orders.refetch()} />
-          : orders.isPending ? <Skeleton className="h-60 bg-erp-line" /> : (
-            <Table head={['Référence', 'Date', 'Client', 'Mode', 'Articles', 'Statut', 'Paiement', 'Total']} minWidth={860}>
+          : orders.isPending ? <Skeleton className="h-60 bg-erp-line" />
+          : toProcess && orders.data.data.length === 0 && !filters.search && !filters.payment_status ? (
+            <p className="text-sm text-erp-muted">Rien à traiter pour l’instant. <Link to="?" className="font-semibold text-gold-text underline underline-offset-4">Voir toutes les commandes</Link></p>
+          ) : (
+            <Table head={['Référence', toProcess ? 'Reçue' : 'Date', 'Client', 'Mode', 'Articles', 'Statut', 'Paiement', 'Total']} minWidth={860}>
               {orders.data.data.map((o) => (
                 <tr key={o.reference}>
-                  <td><Link to={`/admin/commandes/${o.reference}`} className="font-semibold underline-offset-4 hover:underline">{o.reference}</Link></td>
-                  <td className="whitespace-nowrap">{dateTime(o.placed_at)}</td>
+                  <td><Link to={`/admin/commandes/${o.reference}`} state={{ from: params.toString() }} className="font-semibold underline-offset-4 hover:underline">{o.reference}</Link></td>
+                  <td className="whitespace-nowrap">{dateTime(o.placed_at)}{toProcess && <><br /><span className="text-xs font-semibold text-gold-text">{waitingSince(o.placed_at)}</span></>}</td>
                   <td>{o.customer_name}{o.customer_type === 'reseller' && <span className="ml-1.5 rounded-full bg-erp-soft px-2 py-0.5 text-xs">revendeur</span>}<br /><span className="text-xs text-erp-muted">{o.customer_phone}</span></td>
                   <td>{fulfillmentLabel(o.fulfillment_method)}</td>
                   <td>{o.items_count}</td>
@@ -100,6 +118,9 @@ export function OrdersPage() {
 }
 
 export function OrderDetailPage() {
+  // Retour vers la liste d'où l'on vient (ex. « À traiter ») : la file de travail n'est pas perdue à chaque commande
+  const from = (useLocation().state as { from?: unknown } | null)?.from
+  const backTo = typeof from === 'string' && from ? `/admin/commandes?${from}` : '/admin/commandes'
   const { reference = '' } = useParams()
   const order = useAdminOrder(reference)
   const changeStatus = useChangeOrderStatus(reference)
@@ -127,7 +148,7 @@ export function OrderDetailPage() {
   return (
     <>
       <Seo title={`ERP — ${o.reference}`} />
-      <Link to="/admin/commandes" className="inline-flex w-fit items-center gap-1 text-sm text-erp-muted hover:underline"><ChevronLeft className="size-4" aria-hidden="true" />Commandes</Link>
+      <Link to={backTo} className="inline-flex w-fit items-center gap-1 text-sm text-erp-muted hover:underline"><ChevronLeft className="size-4" aria-hidden="true" />Commandes</Link>
       <PageHeader
         title={o.reference}
         subtitle={`Passée le ${dateTime(o.placed_at)} · ${o.channel === 'store' ? 'en boutique' : 'en ligne'}`}

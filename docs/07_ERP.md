@@ -490,3 +490,30 @@ useQuery({ queryKey: ['admin', 'counters'], queryFn, refetchInterval: 60_000,
 - `booking.test.ts` (double toucher, « Retour » pendant le délai) ;
 - parcours `parcours-vitrine`, `parcours-admin`, `parcours-compte`, `parcours-twist-express`, `parcours-menu-telephone`.
 
+
+## 19. La pastille ouvre la liste à traiter (29 décembre 2026)
+
+**Le problème.** La pastille disait « 3 à confirmer », mais la vue « Semaine » du planning ne montre qu'une semaine :
+un rendez-vous demandé pour dans trois semaines était compté sans être visible. Il fallait le chercher semaine par semaine.
+
+**La solution.** Un clic sur une rubrique qui a une pastille ouvre directement la liste filtrée :
+- `/admin/commandes?vue=a-traiter` : les commandes à traiter, **la plus ancienne en premier** (celle qui attend depuis le plus longtemps),
+  avec « depuis 20 min / 3 h / 2 j » ;
+- `/admin/planning?vue=a-confirmer` : tous les rendez-vous en attente à venir, **toutes semaines confondues**, du plus proche au plus lointain,
+  avec « Confirmer » et « Annuler… » sur chaque ligne.
+
+**Point de cours : une seule définition, partagée.** Le compteur et la liste utilisent le même *scope* Eloquent
+(`Order::toProcess()`, `Booking::toConfirm()`). Si on les écrivait deux fois, un jour l'un changerait sans l'autre,
+et la pastille annoncerait 3 alors que la liste en montre 2. Le test `AdminCountersTest` vérifie justement que
+la liste et le compteur donnent le même nombre.
+
+**Point de cours : l'état dans l'adresse.** La vue est un paramètre d'URL (`?vue=…`) et non un `useState`.
+Conséquences gratuites : le bouton Précédent du navigateur revient à la vue d'avant, un lien peut être partagé
+(« regarde les commandes à traiter »), et un rechargement garde la vue. Les onglets sont donc des **liens** (`<Link>`),
+avec `aria-current="page"` sur l'onglet actif.
+
+**Validation côté serveur.** `to_confirm=1` rend les dates facultatives grâce à `exclude_if:to_confirm,1` ;
+sans lui, `from` et `to` restent obligatoires (la vue « Semaine » ne change pas). Un garde-fou limite la liste à 200 lignes.
+
+Tests : `AdminCountersTest` (2 tests de plus), `AdminLayout.test.tsx` (liens des pastilles), `waitingSince.test.ts`,
+parcours `parcours-listes-a-traiter`.

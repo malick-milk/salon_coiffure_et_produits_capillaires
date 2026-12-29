@@ -98,11 +98,13 @@ function MenuGroups({ menu, counters, onNavigate }: { menu: Menu; counters: Admi
       {menu.map((g) => (
         <div key={g.group} className="flex flex-col gap-1">
           <p className="px-3 pb-1 text-[11px] tracking-[0.16em] text-muted uppercase">{g.group}</p>
-          {g.items.map(({ to, label, Icon, end, counter, counterLabel }) => {
+          {g.items.map(({ to, label, Icon, end, counter, counterLabel, counterView }) => {
             const badge = counter ? counterText(counters[counter]) : null
+            // Du travail en attente : la rubrique s'ouvre directement sur la liste à traiter
+            const href = badge && counterView ? `${to}?vue=${counterView}` : to
             return (
               // Nom lu par le lecteur d'écran donné en entier (« Commandes, 4 à traiter ») : le nombre seul ne dirait pas ce qu'il compte
-              <NavLink key={to} to={to} end={end} onClick={onNavigate} aria-label={badge ? `${label}, ${counters[counter!]} ${counterLabel}` : undefined} className={({ isActive }) => cn('flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm font-medium whitespace-nowrap', isActive ? 'bg-gold text-ink' : 'text-mist hover:bg-ink-soft')}>
+              <NavLink key={to} to={href} end={end} onClick={onNavigate} aria-label={badge ? `${label}, ${counters[counter!]} ${counterLabel}` : undefined} className={({ isActive }) => cn('flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm font-medium whitespace-nowrap', isActive ? 'bg-gold text-ink' : 'text-mist hover:bg-ink-soft')}>
                 {({ isActive }) => (
                   <>
                     <Icon className="size-[18px]" aria-hidden="true" />

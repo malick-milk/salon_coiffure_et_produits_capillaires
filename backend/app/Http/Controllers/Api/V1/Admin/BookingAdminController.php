@@ -17,13 +17,17 @@ class BookingAdminController extends Controller
     public function index(Request $request): JsonResponse
     {
         $f = $request->validate([
-            'from' => ['required', 'date_format:Y-m-d'],
-            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
+            // Vue « À confirmer » (pastille du menu, maquette validée le 29 décembre 2026) : toutes les semaines à la fois
+            'to_confirm' => ['nullable', 'boolean'],
+            'from' => ['exclude_if:to_confirm,1', 'required', 'date_format:Y-m-d'],
+            'to' => ['exclude_if:to_confirm,1', 'required', 'date_format:Y-m-d', 'after_or_equal:from'],
             'stylist_id' => ['nullable', 'integer'],
             'status' => ['nullable', Rule::enum(BookingStatus::class)],
         ]);
+        $toConfirm = (bool) ($f['to_confirm'] ?? false);
         $bookings = Booking::query()->with(['customer', 'stylist'])
-            ->whereBetween('starts_at', [$f['from'].' 00:00:00', $f['to'].' 23:59:59'])
+            // Mêmes rendez-vous que la pastille (scope partagé), du plus proche au plus lointain ; garde-fou de 200 lignes
+            ->when($toConfirm, fn ($q) => $q->toConfirm()->limit(200), fn ($q) => $q->whereBetween('starts_at', [$f['from'].' 00:00:00', $f['to'].' 23:59:59']))
             ->when($f['stylist_id'] ?? null, fn ($q, $id) => $q->where('stylist_id', $id))
             ->when($f['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->orderBy('starts_at')->get();

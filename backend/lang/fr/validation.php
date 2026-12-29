@@ -126,6 +126,6 @@ return [
         'description' => 'la description', 'short_description' => 'la description courte', 'is_active' => 'l’activation', 'is_featured' => 'la mise en avant',
         'method' => 'le moyen de paiement', 'provider_reference' => 'la référence de transaction', 'payment_status' => 'le statut du paiement',
         'status' => 'le statut', 'type' => 'le type d’opération', 'role' => 'le rôle', 'log' => 'le domaine',
-        'shipping_address' => 'l’adresse de livraison', 'shipping_address.district' => 'le quartier', 'shipping_address.landmark' => 'le point de repère', 'from' => 'la date de début', 'to' => 'la date de fin',
+        'shipping_address' => 'l’adresse de livraison', 'shipping_address.district' => 'le quartier', 'shipping_address.landmark' => 'le point de repère', 'from' => 'la date de début', 'to' => 'la date de fin', 'to_process' => 'la vue « à traiter »', 'to_confirm' => 'la vue « à confirmer »',
     ],
 ];

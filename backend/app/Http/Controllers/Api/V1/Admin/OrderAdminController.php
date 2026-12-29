@@ -24,9 +24,13 @@ class OrderAdminController extends Controller
             'payment_status' => ['nullable', 'in:unpaid,paid,refunded'],
             'search' => ['nullable', 'string', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1'],
+            // Vue « À traiter » (pastille du menu, maquette validée le 29 décembre 2026) : mêmes commandes que le compteur
+            'to_process' => ['nullable', 'boolean'],
         ]);
+        $toProcess = (bool) ($f['to_process'] ?? false);
         $identity = CustomerIdentity::visible($request->user());
         $page = Order::query()->with('customer')->withSum('items as items_count', 'quantity')
+            ->when($toProcess, fn ($q) => $q->toProcess())
             ->when($f['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($f['payment_status'] ?? null, fn ($q, $s) => $q->where('payment_status', $s))
             ->when($f['search'] ?? null, function ($q, $s) use ($identity) {
@@ -34,7 +38,10 @@ class OrderAdminController extends Controller
                 // Sans accès à l'identité (analyste) : recherche par référence seulement, pas par nom ni téléphone
                 $q->where(fn ($w) => $w->where('reference', 'like', $term)->when($identity, fn ($w) => $w->orWhereHas('customer', fn ($c) => $c->where('first_name', 'like', $term)->orWhere('last_name', 'like', $term)->orWhere('phone', 'like', $term))));
             })
-            ->latest('placed_at')->paginate(20);
+            // À traiter : la plus ANCIENNE d'abord (celle qui attend depuis le plus longtemps) ; sinon la plus récente
+            // Second critère (id) : deux commandes reçues à la même seconde gardent un ordre FIXE d'une page à l'autre,
+            // sinon MySQL peut en montrer une sur deux pages et en oublier une autre (revue QA du 29 décembre 2026)
+            ->when($toProcess, fn ($q) => $q->oldest('placed_at')->oldest('id'), fn ($q) => $q->latest('placed_at')->latest('id'))->paginate(20);
 
         return response()->json([
             'data' => $page->getCollection()->map(fn (Order $o) => [

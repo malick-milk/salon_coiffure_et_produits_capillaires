@@ -7,7 +7,8 @@ import { BadgePercent, BarChart3, Bike, CalendarDays, ClipboardList, Factory, Fi
 import type { AdminCounters } from '@/types/admin'
 
 /** `counter` : pastille du nombre à traiter ; `counterLabel` : ce que lit un lecteur d'écran après le nombre */
-export type MenuItem = { to: string; label: string; Icon: LucideIcon; permission: string; end?: boolean; counter?: keyof AdminCounters; counterLabel?: string }
+/** `counterView` : vue ouverte quand il y a du travail (?vue=…), maquette « ErpListesFiltrees » du 29 décembre 2026 */
+export type MenuItem = { to: string; label: string; Icon: LucideIcon; permission: string; end?: boolean; counter?: keyof AdminCounters; counterLabel?: string; counterView?: string }
 
 export const ADMIN_MENU: { group: string; items: MenuItem[] }[] = [
   {
@@ -20,8 +21,8 @@ export const ADMIN_MENU: { group: string; items: MenuItem[] }[] = [
   {
     group: 'Activité',
     items: [
-      { to: '/admin/commandes', label: 'Commandes', Icon: ClipboardList, permission: 'orders.view', counter: 'orders_to_process', counterLabel: 'à traiter' },
-      { to: '/admin/planning', label: 'Planning', Icon: CalendarDays, permission: 'bookings.view', counter: 'bookings_to_confirm', counterLabel: 'à confirmer' },
+      { to: '/admin/commandes', label: 'Commandes', Icon: ClipboardList, permission: 'orders.view', counter: 'orders_to_process', counterLabel: 'à traiter', counterView: 'a-traiter' },
+      { to: '/admin/planning', label: 'Planning', Icon: CalendarDays, permission: 'bookings.view', counter: 'bookings_to_confirm', counterLabel: 'à confirmer', counterView: 'a-confirmer' },
       { to: '/admin/clients', label: 'Clients', Icon: UsersRound, permission: 'customers.view' },
       { to: '/admin/points-de-retrait', label: 'Points de retrait', Icon: MapPin, permission: 'partners.manage' },
       { to: '/admin/avis', label: 'Avis clients', Icon: MessageSquareHeart, permission: 'reviews.manage' },

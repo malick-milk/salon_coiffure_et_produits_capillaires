@@ -81,4 +81,41 @@ class AdminCountersTest extends TestCase
             }
         }
     }
+
+    public function test_la_vue_a_traiter_liste_les_memes_commandes_que_la_pastille_la_plus_ancienne_en_premier(): void
+    {
+        Order::query()->update(['status' => 'delivered']);
+        $model = Order::query()->firstOrFail();
+        $add = fn (string $ref, string $status, string $placed) => $model->replicate()->forceFill(['reference' => $ref, 'status' => $status, 'placed_at' => $placed])->saveQuietly();
+        $add('CMD-T-RECENTE', 'pending', '2026-12-28 15:00:00');
+        $add('CMD-T-ANCIENNE', 'confirmed', '2026-12-27 09:00:00');
+        $add('CMD-T-PREPA', 'preparing', '2026-12-28 10:00:00');
+        $add('CMD-T-PRETE', 'ready', '2026-12-26 09:00:00'); // attend la cliente : pas à traiter
+
+        $this->actingAs($this->admin());
+        $refs = collect($this->getJson('/api/v1/admin/orders?to_process=1')->assertOk()->json('data'))->pluck('reference')->all();
+        $this->assertSame(['CMD-T-ANCIENNE', 'CMD-T-PREPA', 'CMD-T-RECENTE'], $refs);
+        $this->assertSame(count($refs), $this->getJson('/api/v1/admin/counters')->json('data.orders_to_process'));
+        // Sans le filtre : toutes les commandes, la plus récente en premier (inchangé)
+        $this->assertSame('CMD-T-RECENTE', $this->getJson('/api/v1/admin/orders')->json('data.0.reference'));
+    }
+
+    public function test_la_vue_a_confirmer_liste_tous_les_rendez_vous_en_attente_toutes_semaines_confondues(): void
+    {
+        Carbon::setTestNow('2026-12-28 10:00:00');
+        Booking::query()->update(['status' => 'completed']);
+        $model = Booking::query()->firstOrFail();
+        $add = fn (string $ref, string $status, string $start) => $model->replicate(['active_slot'])->forceFill(['reference' => $ref, 'status' => $status, 'starts_at' => $start, 'ends_at' => Carbon::parse($start)->addHour()])->saveQuietly();
+        $add('RDV-T-LOIN', 'pending', '2027-01-11 14:00:00');   // une autre semaine : invisible dans la vue « Semaine »
+        $add('RDV-T-PROCHE', 'pending', '2026-12-30 10:30:00');
+        $add('RDV-T-PASSE', 'pending', '2026-12-27 09:00:00');  // passé : plus à confirmer
+        $add('RDV-T-OK', 'confirmed', '2026-12-29 09:00:00');
+
+        $this->actingAs($this->admin());
+        $refs = collect($this->getJson('/api/v1/admin/bookings?to_confirm=1')->assertOk()->json('data'))->pluck('reference')->all();
+        $this->assertSame(['RDV-T-PROCHE', 'RDV-T-LOIN'], $refs);
+        // La vue « Semaine » exige toujours ses dates
+        $this->getJson('/api/v1/admin/bookings')->assertUnprocessable();
+        Carbon::setTestNow();
+    }
 }

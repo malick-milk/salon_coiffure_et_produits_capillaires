@@ -68,8 +68,12 @@ class MarketingConsentTest extends TestCase
         $this->assertSame(1, CustomerConsent::count());
 
         $service = Service::where('slug', 'twist-simple')->first();
-        $date = now()->addDays(3)->toDateString();
-        $time = collect($this->getJson("/api/v1/availability?service_id={$service->id}&date={$date}")->json('data.slots'))->firstWhere('available', true)['time'];
+        // Premier jour avec un créneau libre à partir de J+3 : « J+3 » seul tombait le 1er janvier (salon fermé) le 29 décembre
+        [$date, $time] = collect(range(3, 14))->map(function (int $d) use ($service) {
+            $date = now()->addDays($d)->toDateString();
+
+            return [$date, collect($this->getJson("/api/v1/availability?service_id={$service->id}&date={$date}")->json('data.slots') ?? [])->firstWhere('available', true)['time'] ?? null];
+        })->first(fn (array $slot) => $slot[1] !== null);
         $this->postJson('/api/v1/bookings', ['service_id' => $service->id, 'stylist_id' => null, 'date' => $date, 'time' => $time,
             'customer' => ['first_name' => 'Awa', 'last_name' => 'Sy', 'phone' => '70 111 22 33', 'email' => null], 'notes' => null, 'consent' => true, 'marketing_consent' => true])->assertCreated();
         $this->assertSame('booking', CustomerConsent::where('customer_id', Customer::where('phone', '701112233')->value('id'))->sole()->source);
