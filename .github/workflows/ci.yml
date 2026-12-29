@@ -218,6 +218,8 @@ jobs:
         run: (cd backend && php artisan migrate:fresh --seed --force) && node frontend/e2e/parcours-listes-a-traiter.cjs captures
       - name: Listes à traiter, cas limites QA (retour, recherche, double clic)
         run: (cd backend && php artisan migrate:fresh --seed --force) && node frontend/e2e/parcours-listes-a-traiter-qa.cjs captures
+      - name: Bannières de la Boutique (accueil, promotion de lancement)
+        run: (cd backend && php artisan migrate:fresh --seed --force) && node frontend/e2e/parcours-bannieres-boutique.cjs captures
       - name: Concurrence et charge (base remise à zéro)
         run: (cd backend && php artisan migrate:fresh --seed --force) && node backend/tests/charge/concurrence.mjs
       - name: Concurrence de l'accord aux offres (base remise à zéro)

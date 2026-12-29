@@ -11,7 +11,7 @@
  * - Le texte n'est JAMAIS posé sur la photo ; <picture> : photo verticale sur téléphone, horizontale sur ordinateur.
  * - Promotion : compteur « Plus que N » seulement s'il vient du vrai stock (une fausse urgence fait perdre la confiance).
  */
-import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
+import { ArrowDown, ArrowRight, Check, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -44,12 +44,16 @@ function usePageHidden(): boolean {
   )
 }
 
-export function AdCarousel({ ads: allAds, lead = null }: { ads: readonly Ad[]; lead?: LeadSlide | null }) {
+/**
+ * `label` : nom du carrousel pour les lecteurs d'écran.
+ * `headingLevel` : 'h2' sur une page qui a déjà son titre principal (la Boutique) ; par défaut la 1re publicité porte le h1 (accueil).
+ */
+export function AdCarousel({ ads: allAds, lead = null, label = 'Offres du moment', headingLevel }: { ads: readonly Ad[]; lead?: LeadSlide | null; label?: string; headingLevel?: 'h2' }) {
   // Pendant l'offre membre, la publicité « classique » de la même gamme laisse la place (pas de doublon)
   const ads = currentAds(allAds).filter((a) => !(lead && a.hiddenDuringMemberOffer))
   const slides: { label: string; render: (first: boolean) => ReactNode }[] = [
     ...(lead ? [lead] : []),
-    ...ads.map((ad) => ({ label: ad.eyebrow, render: (first: boolean) => <AdSlide ad={ad} first={first} /> })),
+    ...ads.map((ad) => ({ label: ad.eyebrow, render: (first: boolean) => <AdSlide ad={ad} first={first} headingLevel={headingLevel} /> })),
   ]
   const count = slides.length
 
@@ -72,7 +76,7 @@ export function AdCarousel({ ads: allAds, lead = null }: { ads: readonly Ad[]; l
   return (
     <section
       aria-roledescription="carrousel"
-      aria-label="Offres du moment"
+      aria-label={label}
       data-paused={!playing}
       className="px-4 pt-4 pb-14 sm:px-6 sm:pt-10"
       onMouseEnter={() => setHovered(true)}
@@ -102,7 +106,7 @@ export function AdCarousel({ ads: allAds, lead = null }: { ads: readonly Ad[]; l
                 aria-hidden={!active}
                 inert={!active}
                 data-active={active}
-                className={cn('[grid-area:1/1] transition-[opacity,visibility] duration-700 ease-out',
+                className={cn('min-w-0 [grid-area:1/1] transition-[opacity,visibility] duration-700 ease-out',
                   active ? 'visible opacity-100' : 'invisible opacity-0')}
               >
                 {s.render(i === 0)}
@@ -153,8 +157,9 @@ export function AdCarousel({ ads: allAds, lead = null }: { ads: readonly Ad[]; l
 }
 
 /** Une publicité du fichier de contenu : texte à gauche, photo à droite (photo en haut sur téléphone) */
-function AdSlide({ ad, first }: { ad: Ad; first: boolean }) {
-  const Heading = first ? 'h1' : 'h2' // un seul titre principal par page
+function AdSlide({ ad, first, headingLevel }: { ad: Ad; first: boolean; headingLevel?: 'h2' }) {
+  const Heading = headingLevel ?? (first ? 'h1' : 'h2') // un seul titre principal par page
+  const anchor = ad.primary.to.startsWith('#')
   return (
     <div className="flex flex-col-reverse gap-4 sm:gap-6 lg:grid lg:grid-cols-[5fr_7fr] lg:items-stretch lg:gap-12">
       <div className="flex flex-col justify-center gap-3.5 sm:gap-5">
@@ -164,6 +169,13 @@ function AdSlide({ ad, first }: { ad: Ad; first: boolean }) {
         {ad.tags.length > 0 && (
           <ul aria-label="Produits de la gamme" className="hidden flex-wrap gap-2 sm:flex">
             {ad.tags.map((t) => <li key={t} className="rounded-full border border-[#333] px-3 py-1.5 text-sm text-[#e6e1d6]">{t}</li>)}
+          </ul>
+        )}
+        {ad.highlights && ad.highlights.length > 0 && (
+          <ul aria-label="Les avantages" className="flex flex-wrap gap-2">
+            {ad.highlights.map((h) => (
+              <li key={h} className="flex items-center gap-2 rounded-full border border-[#333] px-3 py-1.5 text-sm text-[#e6e1d6]"><Check className="size-3.5 text-gold" aria-hidden="true" />{h}</li>
+            ))}
           </ul>
         )}
         {ad.price && (
@@ -190,8 +202,11 @@ function AdSlide({ ad, first }: { ad: Ad; first: boolean }) {
           </div>
         )}
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Button asChild className="min-h-[52px]"><Link to={ad.primary.to}>{ad.primary.label} <ArrowRight aria-hidden="true" /></Link></Button>
-          {ad.secondary && <Button asChild variant="outline" className="hidden min-h-[52px] sm:inline-flex"><Link to={ad.secondary.to}>{ad.secondary.label}</Link></Button>}
+          <Button asChild className="h-auto min-h-[52px] py-3 text-center whitespace-normal">
+            {/* Ancre : simple <a href="#…"> (le routeur ne fait pas défiler vers une ancre, le navigateur si) */}
+            {anchor ? <a href={ad.primary.to}>{ad.primary.label} <ArrowDown aria-hidden="true" /></a> : <Link to={ad.primary.to}>{ad.primary.label} <ArrowRight aria-hidden="true" /></Link>}
+          </Button>
+          {ad.secondary && <Button asChild variant="outline" className="hidden h-auto min-h-[52px] py-3 text-center whitespace-normal sm:inline-flex">{ad.secondary.to.startsWith('#') ? <a href={ad.secondary.to}>{ad.secondary.label}</a> : <Link to={ad.secondary.to}>{ad.secondary.label}</Link>}</Button>}
         </div>
       </div>
 

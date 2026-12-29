@@ -35,12 +35,15 @@ export interface Ad {
   } | null
   /** Petite phrase sous le prix, sur ordinateur (facultatif) */
   note?: string | null
+  /** `to` qui commence par « # » : ancre de la page en cours (ex. '#produits'), le navigateur y fait défiler */
   primary: { label: string; to: string }
   secondary: { label: string; to: string } | null
   imageWide: string
   imageTall: string
   imageAlt: string
   badge: string | null
+  /** Points forts cochés sous le texte, visibles aussi sur téléphone (facultatif) */
+  highlights?: string[]
   /** true = masquée tant que l'offre de lancement (prix membre) est en tête du carrousel : évite d'afficher deux fois la même gamme (facultatif) */
   hiddenDuringMemberOffer?: boolean
 }
