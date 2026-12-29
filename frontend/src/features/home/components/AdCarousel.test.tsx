@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { type Ad, homeContent } from '@/content/home'
 import { AdCarousel } from './AdCarousel'
 
-const base = structuredClone(homeContent.ads.find((a) => a.visible !== false && !a.promo)!) as Ad
+// Publicité de la gamme (masquée sur l'accueil depuis le 29 décembre 2026) : forcée visible pour tester la mécanique
+const base = { ...structuredClone(homeContent.ads.find((a) => !a.promo)!), visible: true } as Ad
 const lead = { label: 'Offre de lancement', render: (first: boolean) => first ? <h1>Offre membre</h1> : <h2>Offre membre</h2> }
 
 describe('AdCarousel avec l’offre de lancement', () => {

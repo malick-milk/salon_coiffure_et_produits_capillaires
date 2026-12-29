@@ -1,6 +1,6 @@
 /** Les publicités de l'accueil lisent src/content/home.ts : on vérifie le branchement texte, image, prix et navigation */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Ad, homeContent } from '@/content/home'
@@ -10,27 +10,39 @@ import { HomePage } from './HomePage'
 // Aucune requête réelle : les sections produits / horaires restent en chargement, le hero s'affiche quand même
 vi.mock('@/lib/http', async (orig) => ({ ...(await orig<typeof import('@/lib/http')>()), http: { get: () => new Promise(() => {}) } }))
 
+// Les bannières « Bienvenue » et « Promotion de lancement » (content/shop.ts) ouvrent le carrousel depuis le 29 décembre 2026.
+// Pour tester la mécanique des publicités de content/home.ts, on les retire, sauf dans les tests du vrai contenu.
+const banners = vi.hoisted(() => ({ on: false }))
+vi.mock('@/content/shop', async (orig) => {
+  const real = await orig<typeof import('@/content/shop')>()
+  return { ...real, shopHeroAds: (...args: Parameters<typeof real.shopHeroAds>) => (banners.on ? real.shopHeroAds(...args) : []) }
+})
+
 const renderHome = () =>
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><HomePage /></MemoryRouter></QueryClientProvider>)
 
 describe('Publicités de l’accueil', () => {
   const original = structuredClone(homeContent.ads)
   /** La publicité standard (sans promotion) du fichier de contenu, base des scénarios */
-  const standard = (): Ad => structuredClone(original.find((a) => !a.promo)!)
+  const standard = (): Ad => ({ ...structuredClone(original.find((a) => !a.promo)!), visible: true })
   const promo = (over: Partial<NonNullable<Ad['promo']>> = {}): Ad => ({
     ...standard(), visible: true, title: 'La gamme en promotion', price: '10 000 F CFA',
     promo: { oldPrice: '15 000 F', saving: '−5 000 F', limit: 20, remaining: null, ...over },
   })
   const setAds = (...ads: Ad[]) => homeContent.ads.splice(0, homeContent.ads.length, ...ads)
-  beforeEach(() => { setAds(...structuredClone(original)) })
+  beforeEach(() => { setAds(...structuredClone(original)); banners.on = false })
 
-  it('le fichier de contenu : la promotion est préparée mais masquée, la gamme à 15 000 F est affichée', () => {
+  it('le vrai contenu (29 décembre 2026) : « Bienvenue chez Dabo Hair » puis la promotion de lancement, aucune gamme', () => {
+    banners.on = true
     renderHome()
-    const shown = currentAds(homeContent.ads)
-    expect(shown).toHaveLength(1)
-    expect(screen.getByRole('heading', { level: 1, name: shown[0]!.title })).toBeInTheDocument()
-    expect(screen.getByText('15 000 F CFA')).toBeInTheDocument()
-    expect(screen.queryByText('10 000 F CFA')).not.toBeInTheDocument()
+    expect(currentAds(homeContent.ads)).toHaveLength(0) // les publicités des gammes sont masquées (visible: false)
+    const carousel = screen.getByRole('region', { name: 'Offres du moment' })
+    expect(within(carousel).getByRole('heading', { level: 1, name: 'Bienvenue chez Dabo Hair' })).toBeInTheDocument()
+    expect(within(carousel).getByRole('heading', { level: 2, name: /Promotion de lancement/, hidden: true })).toBeInTheDocument()
+    expect(within(carousel).queryByText(/gamme/i)).toBeNull()
+    expect(within(carousel).queryByText(/F CFA/)).toBeNull()
+    // Sur l'accueil, le bouton ouvre la boutique (pas d'ancre #produits sur cette page)
+    expect(within(carousel).getByRole('link', { name: /Découvrir la boutique/ })).toHaveAttribute('href', '/boutique')
   })
 
   it('affiche la publicité, son bouton et les engagements', () => {
@@ -167,8 +179,8 @@ describe('Publicités de l’accueil', () => {
     } finally { window.matchMedia = mm }
   })
 
-  it('le fichier de contenu : la publicité de la gamme se retire pendant l’offre membre (pas de doublon)', () => {
-    expect(homeContent.ads.find((a) => a.visible !== false && !a.promo)?.hiddenDuringMemberOffer).toBe(true)
+  it('le fichier de contenu : si on réaffiche la publicité de la gamme, elle reste prête à se retirer pendant l’offre membre', () => {
+    expect(homeContent.ads.find((a) => !a.promo)?.hiddenDuringMemberOffer).toBe(true)
   })
 
   it('bannière promotionnelle : image du fichier de contenu, texte alternatif et lien', () => {

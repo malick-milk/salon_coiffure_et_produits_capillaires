@@ -24,7 +24,7 @@ Exemples : le prix du sérum se change dans l'ERP. Le titre « L'art du soin cap
 | Je veux changer… | Fichier |
 |---|---|
 | **Les publicités du haut de l'accueil** (titre, texte, prix, boutons, photos), les 4 engagements, la bannière promo | `frontend/src/content/home.ts`, le fichier prévu pour ça (§3) |
-| **Les deux bannières du haut de la Boutique** (accueil, promotion de lancement) : date d'ouverture du site et pourcentage | `frontend/src/content/shop.ts` (`launchDate`, `promoPercent`, voir § 3 bis) |
+| **Les deux bannières du haut de l'accueil et de la Boutique** (bienvenue, promotion de lancement) : date d'ouverture du site et pourcentage | `frontend/src/content/shop.ts` (`launchDate`, `promoPercent`, voir § 3 bis) |
 | Les photos elles-mêmes | les déposer dans `frontend/public/images/` |
 | Le reste de la page d'accueil (sections produits, prestations, horaires) | `frontend/src/features/home/pages/HomePage.tsx` |
 | Le menu du haut, le bandeau doré, le pied de page | `frontend/src/app/layouts/PublicLayout.tsx` |
@@ -110,9 +110,9 @@ title: 'L’art du soin',        // apostrophe typographique ’ (la plus jolie)
 title: "L'art du soin",        // ou des guillemets doubles autour du texte
 ```
 
-## 3 bis. Le jour de la mise en ligne : les bannières de la Boutique
+## 3 bis. Le jour de la mise en ligne : les bannières de l'accueil et de la Boutique
 
-En haut de `/boutique`, deux bannières défilent (une toutes les 10 s) : « Bienvenue chez Dabo Hair » et
+En haut de l'accueil et de `/boutique`, deux bannières défilent (une toutes les 10 s) : « Bienvenue chez Dabo Hair » et
 « Promotion de lancement ». Rien n'y est inventé en attendant les décisions d'Awa. Le jour de l'ouverture,
 remplir deux valeurs dans `frontend/src/content/shop.ts` :
 
@@ -128,7 +128,10 @@ export const shopLaunch = {
   promotion doit être créée dans l'ERP (page Promotions), avec ses produits et sa réduction — sinon plus rien ne l'annonce.
 - Format obligatoire `'AAAA-MM-JJ'` (ex. `'2027-01-15'`). Une date mal tapée (`'15/01/2027'`) est ignorée sans casser
   la page : la bannière garde « dans 2 semaines ». Toujours vérifier `/boutique` après la modification.
-- Les bannières ne s'affichent que sur la boutique sans filtre : une cliente qui cherche « leave in » voit ses produits tout de suite.
+- Sur l'accueil, elles remplacent les publicités des gammes (choix du 29 décembre 2026) : celles-ci restent dans
+  `content/home.ts` avec `visible: false` ; remettre `true` pour les réafficher après les deux bannières.
+  L'offre membre de la gamme n'est plus en tête de l'accueil : elle reste sur la fiche de la gamme et la page « Nos gammes ».
+- Sur la Boutique, les bannières ne s'affichent que sans filtre : une cliente qui cherche « leave in » voit ses produits tout de suite.
 - Le bouton « Créer mon compte pour être prévenue » promet un message. **Il n'y a pas encore d'envoi automatique** :
   au début de la promotion, prévenir à la main les clientes qui ont accepté les offres (ERP, page Clients,
   filtre « accord pour les offres »). Un envoi automatique est une fonctionnalité à prévoir.

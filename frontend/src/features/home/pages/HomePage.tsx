@@ -7,11 +7,11 @@ import { Eyebrow, QueryError } from '@/components/common/States'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { homeContent } from '@/content/home'
+import { shopHeroAds } from '@/content/shop'
 import { salon, salonMapsUrl } from '@/content/salon'
 import { TwistExpress } from '@/features/booking/components/TwistExpress'
 import { useBusinessHours, useServices } from '@/features/booking/hooks'
 import { GammeQuiz } from '@/features/catalog/components/GammeQuiz'
-import { MemberOfferSlide, useLaunchOffer } from '@/features/catalog/components/MemberOffer'
 import { ProductCard } from '@/features/catalog/components/ProductCard'
 import { AdCarousel } from '@/features/home/components/AdCarousel'
 import { useProducts } from '@/features/catalog/hooks'
@@ -42,7 +42,6 @@ export function HomePage() {
   const featured = useProducts({ featured: true, sort: 'newest' })
   const services = useServices()
   const hours = useBusinessHours()
-  const launch = useLaunchOffer()
 
   return (
     <>
@@ -54,11 +53,10 @@ export function HomePage() {
         openingHours: 'Mo-Su 09:00-19:00',
       })}</script>
 
-      {/* Un seul carrousel. Lancement du 15 décembre : la gamme au prix membre passe en premier (si l'offre est active) */}
-      <AdCarousel
-        ads={homeContent.ads}
-        lead={launch && { label: 'Offre de lancement · Réservée aux membres', render: (first) => <MemberOfferSlide product={launch} first={first} /> }}
-      />
+      {/* Un seul carrousel (29 décembre 2026, choix du propriétaire) : « Bienvenue chez Dabo Hair » puis « Promotion de
+          lancement », sans gamme ; les publicités de content/home.ts suivent si on les réaffiche (visible: true).
+          L'offre membre sur la gamme n'est plus en tête : elle reste sur la page « Nos gammes » et la fiche du produit. */}
+      <AdCarousel ads={[...shopHeroAds(undefined, 'home'), ...homeContent.ads]} />
 
       {/* « Quelle gamme pour moi ? » (25 novembre 2026) : caché tant qu'aucune gamme du questionnaire n'est en vente */}
       <div className="px-4 pb-10 empty:hidden sm:px-6"><GammeQuiz /></div>

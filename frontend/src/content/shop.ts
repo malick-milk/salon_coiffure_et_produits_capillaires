@@ -1,5 +1,6 @@
 /**
- * BANNIÈRES (hero) du haut de la page Boutique : maquettes validées le 29 décembre 2026.
+ * BANNIÈRES (hero) du haut de l'ACCUEIL et de la page Boutique : maquettes validées le 29 décembre 2026.
+ * Sur l'accueil, elles remplacent les publicités des gammes (choix du propriétaire, 29 décembre 2026).
  * Deux bannières en carrousel, une toutes les 10 s : l'accueil des clientes, puis la promotion de lancement à venir.
  *
  * À REMPLIR le jour de la mise en ligne (rien n'est inventé en attendant) :
@@ -45,7 +46,12 @@ const longDate = (isoDate: string) => {
 /** « 12,5 % » : virgule française, espace insécable (le « % » ne part jamais seul à la ligne) */
 const percent = (p: number) => `${p.toLocaleString('fr-FR')}\u00a0%`
 
-export function shopHeroAds(launch = shopLaunch): Ad[] {
+/**
+ * `page` : 'shop' = sur /boutique, le bouton fait défiler vers la liste (#produits) ;
+ * 'home' = sur l'accueil, il ouvre la boutique (une ancre #produits n'y existe pas).
+ */
+export function shopHeroAds(launch = shopLaunch, page: 'shop' | 'home' = 'shop'): Ad[] {
+  const products = page === 'shop' ? { label: 'Découvrir les produits', to: '#produits' } : { label: 'Découvrir la boutique', to: '/boutique' }
   const launchDate = parseLaunchDate(launch.launchDate)
   const promoStart = launchDate ? addDays(launchDate, PROMO_DELAY_DAYS) : null
   return [
@@ -56,7 +62,7 @@ export function shopHeroAds(launch = shopLaunch): Ad[] {
       tags: [],
       highlights: ['Retrait gratuit en boutique', 'Livraison à Dakar et environs', 'Paiement à la réception'],
       price: null,
-      primary: { label: 'Découvrir les produits', to: '#produits' },
+      primary: products,
       secondary: { label: 'Réserver une prestation', to: '/reserver' },
       imageWide: '/images/produits/leave-in-1.webp',
       imageTall: '/images/produits/leave-in-1.webp',
@@ -74,7 +80,7 @@ export function shopHeroAds(launch = shopLaunch): Ad[] {
       highlights: launch.promoPercent ? [`${percent(launch.promoPercent)} de réduction`] : [],
       price: null,
       primary: { label: 'Créer mon compte pour être prévenue', to: '/inscription' },
-      secondary: { label: 'Voir les produits', to: '#produits' },
+      secondary: page === 'shop' ? { label: 'Voir les produits', to: '#produits' } : { label: 'Voir la boutique', to: '/boutique' },
       imageWide: '/images/produits/masque-capillaire-1.webp',
       imageTall: '/images/produits/masque-capillaire-1.webp',
       imageAlt: 'Pot de masque capillaire Dabo Hair',

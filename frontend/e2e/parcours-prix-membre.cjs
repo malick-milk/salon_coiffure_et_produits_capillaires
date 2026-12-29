@@ -37,18 +37,24 @@ const text = async (locator) => (await locator.textContent()).replace(/[\u202f\u
   page.on('console', (m) => m.type() === 'error' && !/40[134]|409|422|429/.test(m.text()) && errors.push(m.text()))
   const noScroll = async (where) => log(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `Mobile 390 px : ${where} sans défilement horizontal`)
 
-  // 1. Accueil, visiteuse sans compte : deux prix et le compteur
+  // 1. Accueil (29 décembre 2026, choix du propriétaire) : le carrousel ouvre sur « Bienvenue chez Dabo Hair », plus aucune
+  //    gamme en haut de l'accueil ; l'offre membre se découvre sur la fiche de la gamme (et la page « Nos gammes »)
   await page.goto(BASE + '/')
-  const hero = page.locator('section', { has: page.getByRole('heading', { name: 'La gamme complète, six soins' }) })
-  await hero.waitFor()
-  const heroText = await text(hero)
-  log(/Prix membre\s*10 000 F CFA/.test(heroText) && /Sans compte\s*15 000 F CFA/.test(heroText), 'Accueil : prix membre 10 000 F et prix sans compte 15 000 F côte à côte')
-  log(heroText.includes('Plus que 20 gammes sur 20 au prix membre'), 'Accueil : compteur « Plus que 20 gammes sur 20 »')
-  await page.screenshot({ path: `${SHOTS}/60-prix-membre-accueil.png`, fullPage: true })
+  const hero = page.getByRole('region', { name: 'Offres du moment' })
+  await hero.getByRole('heading', { level: 1, name: 'Bienvenue chez Dabo Hair' }).waitFor()
+  log(!/gamme/i.test(await text(hero.locator('[data-active="true"]'))), 'Accueil : « Bienvenue chez Dabo Hair » en tête du carrousel, sans gamme')
   await noScroll('accueil')
 
+  // 1 bis. Fiche de la gamme, visiteuse sans compte : deux prix et le compteur
+  await page.goto(BASE + '/produits/gamme-complete-dabo-hair')
+  const offer = page.locator('main')
+  await page.getByRole('heading', { level: 1, name: 'Gamme complète Dabo Hair' }).waitFor()
+  const offerText = await text(offer)
+  log(/Prix membre\s*10 000 F CFA/.test(offerText) && /Sans compte\s*15 000 F CFA/.test(offerText), 'Fiche : prix membre 10 000 F et prix sans compte 15 000 F côte à côte')
+  log(offerText.includes('Plus que 20 gammes sur 20 au prix membre'), 'Fiche : compteur « Plus que 20 gammes sur 20 »')
+  await page.screenshot({ path: `${SHOTS}/60-prix-membre-fiche.png`, fullPage: true })
+
   // 2. Fiche de la gamme : contenu, ajout au panier
-  await hero.getByRole('link', { name: 'La gamme complète, six soins' }).click()
   await page.getByRole('heading', { name: 'Dans la gamme' }).waitFor()
   log(await page.locator('li', { has: page.getByRole('link', { name: 'Leave In' }) }).count() === 1, 'Fiche : les 6 soins de la gamme sont listés (Leave In compris)')
   await page.getByRole('button', { name: 'Ajouter au panier' }).click()
