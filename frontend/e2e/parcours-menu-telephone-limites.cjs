@@ -79,6 +79,7 @@ async function login(page, email, pw) {
   if (!s.open) { await btn.tap(); await panel.waitFor() }
 
   // 4. Déconnexion depuis le panneau, double toucher
+  //    (on arrive sur l'accueil : la bannière du carrousel qui attend son tour est inerte EXPRÈS, elle ne compte pas)
   let logouts = 0
   p.on('request', (r) => { if (r.method() === 'POST' && r.url().includes('/auth/logout')) logouts++ })
   const lo = await panel.getByRole('button', { name: 'Se déconnecter' }).boundingBox()
@@ -86,7 +87,7 @@ async function login(page, email, pw) {
   await p.touchscreen.tap(lo.x + 30, lo.y + lo.height / 2).catch(() => {})
   await p.waitForTimeout(2000)
   s = await state(p)
-  log(s.overflow === '' && await p.evaluate(() => document.querySelectorAll('[inert]').length === 0), 'Déconnexion depuis le panneau : la page n’est ni bloquée ni inerte')
+  log(s.overflow === '' && await p.evaluate(() => document.querySelectorAll('[inert]:not([aria-roledescription="publicité"])').length === 0), 'Déconnexion depuis le panneau : la page n’est ni bloquée ni inerte')
   log(logouts === 1, `Déconnexion : une seule requête envoyée malgré le double toucher (${logouts})`)
   log(s.path === '/', `Déconnexion : arrivée sur l’accueil, comme prévu par useLogout(() => navigate('/')) (obtenu : ${s.path})`)
   await p.screenshot({ path: `${SHOTS}/141-menu-apres-deconnexion.png` })
