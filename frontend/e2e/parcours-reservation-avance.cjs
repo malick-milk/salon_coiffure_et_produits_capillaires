@@ -14,15 +14,24 @@ const BASE = 'http://localhost:5173'
 let failures = 0
 const log = (ok, msg) => { if (!ok) failures++; console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`) }
 
-// Mardi suivant la date du jour, hors dimanche (salon fermé) : la date est calculée, pas écrite en dur
-function nextOpenDays(count) {
-  const days = []
-  const d = new Date()
-  while (days.length < count) {
-    d.setDate(d.getDate() + 1)
-    if (d.getDay() !== 0) days.push(new Date(d))
+// Deux jours ouverts qui se suivent DANS LE MÊME MOIS : le calendrier n'affiche qu'un mois à la fois.
+// Le 30 décembre, « après-demain » était le 1er janvier : absent de la grille de décembre (et jour férié).
+// Calculés depuis la date du jour, jamais écrits en dur ; nextMonth = il faut d'abord cliquer « Mois suivant ».
+const HOLIDAYS = ['01-01', '04-04', '05-01', '08-15', '11-01', '12-25'] // fêtes fixes : le salon peut fermer
+function nextOpenDays() {
+  const iso = (x) => x.toISOString().slice(0, 10)
+  const d = new Date(`${iso(new Date())}T12:00:00Z`)
+  const thisMonth = d.getUTCMonth()
+  const open = []
+  while (true) {
+    d.setUTCDate(d.getUTCDate() + 1)
+    if (d.getUTCDay() === 0 || HOLIDAYS.includes(iso(d).slice(5))) continue
+    if (open.length && open[0].getUTCMonth() !== d.getUTCMonth()) open.length = 0 // à cheval sur deux mois : on recommence
+    open.push(new Date(d))
+    if (open.length === 2) break
   }
-  return days.map((x) => new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Dakar' }).format(x))
+  const label = (x) => new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(x)
+  return { days: open.map(label), nextMonth: open[0].getUTCMonth() !== thisMonth }
 }
 
 async function tunnel(browser, name, options) {
@@ -34,7 +43,7 @@ async function tunnel(browser, name, options) {
   const title = async () => (await page.locator('#step-title').innerText()).replace(/\s+/g, ' ')
   const choices = page.locator('section[aria-labelledby="step-title"] button[aria-pressed]:not([disabled])')
   const width = () => page.evaluate(() => document.documentElement.scrollWidth)
-  const [day1, day2] = nextOpenDays(2)
+  const { days: [day1, day2], nextMonth } = nextOpenDays()
 
   await page.goto(BASE + '/reserver')
   await choices.first().waitFor()
@@ -62,6 +71,7 @@ async function tunnel(browser, name, options) {
   await page.waitForTimeout(700)
   log(/^Étape 3 sur 4/.test(await title()), `${name} : double-clic sur une coiffeuse → étape 3 (${await title()})`)
 
+  if (nextMonth) await page.getByRole('button', { name: 'Mois suivant' }).click()
   await page.getByRole('button', { name: day1, exact: true }).click()
   const slots = page.locator('button[aria-pressed]:not([disabled])').filter({ hasText: /^\d{2}:\d{2}$/ })
   await slots.first().waitFor()
