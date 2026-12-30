@@ -26,15 +26,19 @@ const log = (ok, msg) => { if (!ok) failures++; console.log(`${ok ? 'OK  ' : 'FA
   const hero = page.getByRole('region', { name: 'Bienvenue sur la boutique' })
   log(await hero.isVisible(), 'Boutique : carrousel « Bienvenue sur la boutique » affiché')
   const slides = hero.locator('[aria-roledescription="publicité"]')
-  log((await slides.count()) === 2, `Boutique : 2 bannières (${await slides.count()})`)
+  // La promotion de lancement commence le 15 janvier 2027 (content/shop.ts) : sa bannière « bientôt » part ce jour-là
+  const beforePromo = new Date().toISOString().slice(0, 10) < '2027-01-15'
+  log((await slides.count()) === (beforePromo ? 2 : 1), `Boutique : ${beforePromo ? 2 : 1} bannière(s) (${await slides.count()})`)
   const h1 = await page.locator('h1').allTextContents()
   log(h1.length === 1 && h1[0] === 'Boutique', `Boutique : un seul h1 = « Boutique » (${JSON.stringify(h1)})`)
   const welcome = slides.nth(0)
   const promo = slides.nth(1)
   log(!/gamme/i.test(await welcome.innerText()), 'Bannière d’accueil : aucune gamme citée')
-  log((await promo.getAttribute('aria-hidden')) === 'true' && (await promo.evaluate((e) => e.inert)), 'Bannière cachée : aria-hidden et inert')
-  const promoText = await promo.textContent()
-  log(promoText.includes('Promotion de lancement : dans 2 semaines') && !/\d\s?%/.test(promoText), 'Promotion : « dans 2 semaines », aucun pourcentage inventé')
+  if (beforePromo) {
+    log((await promo.getAttribute('aria-hidden')) === 'true' && (await promo.evaluate((e) => e.inert)), 'Bannière cachée : aria-hidden et inert')
+    const promoText = await promo.textContent()
+    log(promoText.includes('Promotion de lancement : à partir du vendredi 15 janvier') && !/\d\s?%/.test(promoText), 'Promotion : « à partir du vendredi 15 janvier », aucun pourcentage inventé')
+  }
   await page.screenshot({ path: `${SHOTS}/01-boutique-ordinateur.png` })
 
   // 2. Ancre « Découvrir les produits » : la liste arrive sous l'en-tête collant, le Tab suivant va dans la liste
@@ -46,17 +50,19 @@ const log = (ok, msg) => { if (!ok) failures++; console.log(`${ok ? 'OK  ' : 'FA
   await page.keyboard.press('Tab')
   log((await page.evaluate(() => document.activeElement.id)) === 'catalog-search', 'Ancre : le Tab suivant arrive sur « Rechercher »')
 
-  // 3. Défilement toutes les 10 s, pause au survol
-  await page.goto(BASE + '/boutique')
-  await page.getByText('11 produits').waitFor()
-  await page.mouse.move(5, 895)
-  const t0 = Date.now()
-  await page.waitForFunction(() => document.querySelector('[data-active="true"]')?.getAttribute('aria-label')?.startsWith('2 sur 2'), null, { timeout: 15000 })
-  const secs = (Date.now() - t0) / 1000
-  log(secs > 8.5 && secs < 11.5, `Défilement : bannière suivante après ${secs.toFixed(1)} s (attendu 10 s)`)
-  await hero.hover()
-  await page.waitForTimeout(11000)
-  log((await hero.locator('[data-active="true"]').getAttribute('aria-label')).startsWith('2 sur 2'), 'Défilement : arrêté tant que la souris est dessus')
+  // 3. Défilement toutes les 10 s, pause au survol (seulement tant qu'il y a deux bannières, avant le 15 janvier 2027)
+  if (beforePromo) {
+    await page.goto(BASE + '/boutique')
+    await page.getByText('11 produits').waitFor()
+    await page.mouse.move(5, 895)
+    const t0 = Date.now()
+    await page.waitForFunction(() => document.querySelector('[data-active="true"]')?.getAttribute('aria-label')?.startsWith('2 sur 2'), null, { timeout: 15000 })
+    const secs = (Date.now() - t0) / 1000
+    log(secs > 8.5 && secs < 11.5, `Défilement : bannière suivante après ${secs.toFixed(1)} s (attendu 10 s)`)
+    await hero.hover()
+    await page.waitForTimeout(11000)
+    log((await hero.locator('[data-active="true"]').getAttribute('aria-label')).startsWith('2 sur 2'), 'Défilement : arrêté tant que la souris est dessus')
+  }
 
   // 4. Pas de bannière dès qu'on cherche, filtre ou change de page ; le tri seul la garde
   for (const [q, expected] of [['?search=leave', 0], ['?category=serums', 0], ['?in_stock=1', 0], ['?min_price=1000', 0], ['?page=2', 0], ['?sort=name', 1]]) {

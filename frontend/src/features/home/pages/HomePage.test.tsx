@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Ad, homeContent } from '@/content/home'
 import { currentAds } from '@/features/home/currentAds'
 import { HomePage } from './HomePage'
@@ -31,14 +31,18 @@ describe('Publicités de l’accueil', () => {
   })
   const setAds = (...ads: Ad[]) => homeContent.ads.splice(0, homeContent.ads.length, ...ads)
   beforeEach(() => { setAds(...structuredClone(original)); banners.on = false })
+  afterEach(() => { vi.useRealTimers() })
 
   it('le vrai contenu (29 décembre 2026) : « Bienvenue chez Dabo Hair » puis la promotion de lancement, aucune gamme', () => {
     banners.on = true
+    // La bannière de la promotion part le 15 janvier 2027, jour où elle commence : on se place la veille
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-01-14T12:00:00Z'))
     renderHome()
     expect(currentAds(homeContent.ads)).toHaveLength(0) // les publicités des gammes sont masquées (visible: false)
     const carousel = screen.getByRole('region', { name: 'Offres du moment' })
     expect(within(carousel).getByRole('heading', { level: 1, name: 'Bienvenue chez Dabo Hair' })).toBeInTheDocument()
-    expect(within(carousel).getByRole('heading', { level: 2, name: /Promotion de lancement/, hidden: true })).toBeInTheDocument()
+    expect(within(carousel).getByRole('heading', { level: 2, name: 'Promotion de lancement : à partir du vendredi 15 janvier', hidden: true })).toBeInTheDocument()
     expect(within(carousel).queryByText(/gamme/i)).toBeNull()
     expect(within(carousel).queryByText(/F CFA/)).toBeNull()
     // Sur l'accueil, le bouton ouvre la boutique (pas d'ancre #produits sur cette page)

@@ -3,28 +3,25 @@
  * Sur l'accueil, elles remplacent les publicités des gammes (choix du propriétaire, 29 décembre 2026).
  * Deux bannières en carrousel, une toutes les 10 s : l'accueil des clientes, puis la promotion de lancement à venir.
  *
- * À REMPLIR le jour de la mise en ligne (rien n'est inventé en attendant) :
- * - `launchDate` : date d'ouverture du site, 'AAAA-MM-JJ'. Tant qu'elle est vide, la bannière dit « dans 2 semaines ».
- *   Une fois remplie, elle dit « à partir du mardi 12 janvier » (lancement + 14 jours), reste affichée jusqu'à
- *   la veille et disparaît seule le jour J : ce jour-là, c'est la promotion créée dans l'ERP (page Promotions) qui prend le relais.
- *   Une date mal tapée est ignorée (la bannière garde « dans 2 semaines ») : vérifier sur le site après la modification.
+ * Décisions d'Awa (rien n'est inventé) :
+ * - `promoStartDate` : premier jour de la promotion de lancement, 'AAAA-MM-JJ' (15 janvier 2027, décidé le 30 décembre 2026).
+ *   La bannière dit « à partir du vendredi 15 janvier », reste affichée jusqu'à la veille et disparaît seule le jour J :
+ *   ce jour-là, c'est la promotion créée dans l'ERP (page Promotions) qui prend le relais.
+ *   Vide ou mal tapée : la bannière dit « bientôt », sans date. Vérifier sur le site après chaque modification.
  * - `promoPercent` : pourcentage de réduction décidé par Awa. Vide = aucun chiffre affiché.
  */
 import type { Ad } from './home'
 
-export const shopLaunch: { launchDate: string | null; promoPercent: number | null } = {
-  launchDate: null,
+export const shopLaunch: { promoStartDate: string | null; promoPercent: number | null } = {
+  promoStartDate: '2027-01-15',
   promoPercent: null,
 }
 
-/** Jours entre l'ouverture du site et le début de la promotion de lancement */
-export const PROMO_DELAY_DAYS = 14
-
 /**
- * Date d'ouverture lue avec tolérance : elle est tapée à la main, une faute ne doit PAS faire tomber la Boutique.
- * « 15/01/2027 », « 2027-1-15 » ou « 2027-02-30 » (n'existe pas) : ignorée, la bannière retombe sur « dans 2 semaines ».
+ * Date lue avec tolérance : elle est tapée à la main, une faute ne doit PAS faire tomber la Boutique.
+ * « 15/01/2027 », « 2027-1-15 » ou « 2027-02-30 » (n'existe pas) : ignorée, la bannière dit « bientôt », sans date.
  */
-export function parseLaunchDate(value: string | null): string | null {
+export function parseIsoDate(value: string | null): string | null {
   const v = value?.trim() ?? ''
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return null
   const d = new Date(`${v}T00:00:00Z`)
@@ -52,8 +49,7 @@ const percent = (p: number) => `${p.toLocaleString('fr-FR')}\u00a0%`
  */
 export function shopHeroAds(launch = shopLaunch, page: 'shop' | 'home' = 'shop'): Ad[] {
   const products = page === 'shop' ? { label: 'Découvrir les produits', to: '#produits' } : { label: 'Découvrir la boutique', to: '/boutique' }
-  const launchDate = parseLaunchDate(launch.launchDate)
-  const promoStart = launchDate ? addDays(launchDate, PROMO_DELAY_DAYS) : null
+  const promoStart = parseIsoDate(launch.promoStartDate)
   return [
     {
       eyebrow: 'Salon & boutique · Dakar',
@@ -70,10 +66,10 @@ export function shopHeroAds(launch = shopLaunch, page: 'shop' | 'home' = 'shop')
       badge: null,
     },
     {
-      // Affichée jusqu'à la veille du début de la promotion incluse (endsAt), retirée le jour J ; sans date d'ouverture, reste affichée
+      // Affichée jusqu'à la veille du début de la promotion incluse (endsAt), retirée le jour J ; sans date, reste affichée
       endsAt: promoStart ? addDays(promoStart, -1) : null,
       eyebrow: 'Bientôt sur la boutique',
-      title: promoStart ? `Promotion de lancement : à partir du ${longDate(promoStart)}` : 'Promotion de lancement : dans 2 semaines',
+      title: promoStart ? `Promotion de lancement : à partir du ${longDate(promoStart)}` : 'Promotion de lancement : bientôt',
       // « acceptez nos offres » : seules ces clientes peuvent être prévenues (loi 2008-12, accord décoché par défaut à l'inscription)
       text: 'Pour fêter l’ouverture du site, une promotion de lancement arrive. Créez votre compte et acceptez de recevoir nos offres : nous vous prévenons dès qu’elle commence.',
       tags: [],
