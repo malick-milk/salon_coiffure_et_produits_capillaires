@@ -86,11 +86,12 @@ class AdminCountersTest extends TestCase
     {
         Order::query()->update(['status' => 'delivered']);
         $model = Order::query()->firstOrFail();
-        $add = fn (string $ref, string $status, string $placed) => $model->replicate()->forceFill(['reference' => $ref, 'status' => $status, 'placed_at' => $placed])->saveQuietly();
-        $add('CMD-T-RECENTE', 'pending', '2026-12-28 15:00:00');
-        $add('CMD-T-ANCIENNE', 'confirmed', '2026-12-27 09:00:00');
-        $add('CMD-T-PREPA', 'preparing', '2026-12-28 10:00:00');
-        $add('CMD-T-PRETE', 'ready', '2026-12-26 09:00:00'); // attend la cliente : pas à traiter
+        $add = fn (string $ref, string $status, $placed) => $model->replicate()->forceFill(['reference' => $ref, 'status' => $status, 'placed_at' => $placed])->saveQuietly();
+        // Dates relatives : les commandes de démo le sont aussi (« il y a 2 jours »), des dates fixes finissaient plus anciennes qu'elles
+        $add('CMD-T-RECENTE', 'pending', now()->subHour());
+        $add('CMD-T-ANCIENNE', 'confirmed', now()->subDays(3));
+        $add('CMD-T-PREPA', 'preparing', now()->subHours(5));
+        $add('CMD-T-PRETE', 'ready', now()->subDays(4)); // attend la cliente : pas à traiter
 
         $this->actingAs($this->admin());
         $refs = collect($this->getJson('/api/v1/admin/orders?to_process=1')->assertOk()->json('data'))->pluck('reference')->all();
