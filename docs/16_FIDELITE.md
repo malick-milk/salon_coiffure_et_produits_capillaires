@@ -1,7 +1,7 @@
 # Étape 16 — Carte de fidélité des resserrages
 
-> Statut : **idée retenue pour la version 1** (30 décembre 2026). Règles à valider avec Awa, puis maquette dans le
-> [canevas](https://claude.ai/artifact/NpExLjgNGZiUutFi51EtZL), puis développement. Rien n'est codé pour l'instant.
+> Statut : **version 1, règles validées par Awa le 30 décembre 2026**. Prochaine étape : maquettes des écrans dans le
+> [canevas](https://claude.ai/artifact/NpExLjgNGZiUutFi51EtZL), puis développement. L'annonce du carrousel est déjà en place.
 
 ## 1. Le principe
 
@@ -26,19 +26,19 @@ Choix retenu : **c'est le personnel qui valide.** Quand la coiffeuse ou la caiss
 - Variante possible si Awa tient au QR : chaque cliente a **son propre** QR dans son compte, et c'est le salon qui le scanne
   pour la retrouver vite. Le QR sert alors à identifier la cliente, jamais à valider seule un tampon.
 
-## 3. Règles proposées (à valider avec Awa)
+## 3. Règles (validées par Awa le 30 décembre 2026)
 
-| Question | Proposition | Décision d'Awa |
+| Question | Règle | Décision d'Awa |
 |---|---|---|
-| Qu'est-ce qui donne un tampon ? | Un **resserrage** (twist simple ou micro twist) marqué « terminé » | à valider |
+| Qu'est-ce qui donne un tampon ? | Un **resserrage** (twist simple ou micro twist) marqué « terminé » | **validé le 30/12** |
 | Combien pour la récompense ? | **3 tampons** : le 4e resserrage est gratuit | **décidé le 30/12** |
-| Que vaut la récompense ? | Un resserrage du **même type** que celui réservé (twist 5 000 F, micro twist 10 000 F) | à valider |
-| Durée de validité | Les tampons expirent **12 mois** après le dernier tampon | à valider |
-| Rendez-vous annulé ou « absent » | **Ne compte pas** | proposé |
-| Le resserrage offert donne-t-il un tampon ? | **Non**, le compteur repart à 0 | proposé |
-| Cumul avec une promotion | **Non** : le resserrage offert est gratuit, sans autre réduction | à valider |
-| Cliente sans compte (réservation par téléphone ou au salon) | Les tampons sont rattachés à son **numéro de téléphone**. Si elle crée son compte avec ce numéro, elle les retrouve | proposé |
-| Correction d'une erreur | Le propriétaire peut ajouter ou retirer un tampon dans l'ERP, avec un **motif obligatoire** (tracé dans le journal) | proposé |
+| Que vaut la récompense ? | Un resserrage du **même type** que celui réservé (twist 5 000 F, micro twist 10 000 F) | **validé le 30/12** |
+| Durée de validité | Les tampons expirent **12 mois** après le dernier tampon | **validé le 30/12** |
+| Rendez-vous annulé ou « absent » | **Ne compte pas** | **validé le 30/12** |
+| Le resserrage offert donne-t-il un tampon ? | **Non**, le compteur repart à 0 | **validé le 30/12** |
+| Cumul avec une promotion | **Non** : le resserrage offert est gratuit, sans autre réduction | **validé le 30/12** |
+| Cliente sans compte (réservation par téléphone ou au salon) | Les tampons sont rattachés à son **numéro de téléphone**. Si elle crée son compte avec ce numéro, elle les retrouve | **validé le 30/12** |
+| Correction d'une erreur | Le propriétaire peut ajouter ou retirer un tampon dans l'ERP, avec un **motif obligatoire** (tracé dans le journal) | **validé le 30/12** |
 
 ## 4. Ce que chacun verra
 
