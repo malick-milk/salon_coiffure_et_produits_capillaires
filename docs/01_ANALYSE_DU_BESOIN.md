@@ -135,7 +135,7 @@ Codification : `EF-<MODULE>-<numéro>`. Priorité selon la méthode **MoSCoW** :
 | EF-RES-09 | Paramétrer les disponibilités / congés de chaque coiffeur | S |
 | EF-RES-10 | Vue planning (jour / semaine) dans l'ERP | M |
 | EF-RES-11 | Rappel automatique la veille (email, puis SMS/WhatsApp plus tard) | S |
-| EF-RES-12 | Carte de fidélité : 5 resserrages terminés, le 6e offert ; tampon validé par le salon (statut « terminé »), compteur démarré à la mise en ligne. Règles détaillées : [16_FIDELITE.md](16_FIDELITE.md) | M — *ajoutée le 30/12/2026, règles à valider* |
+| EF-RES-12 | Carte de fidélité : 3 resserrages terminés, le 4e offert ; tampon validé par le salon (statut « terminé »), compteur démarré à la mise en ligne. Règles détaillées : [16_FIDELITE.md](16_FIDELITE.md) | M — *ajoutée le 30/12/2026, règles à valider* |
 
 ### 3.4 Module E-commerce et stock
 

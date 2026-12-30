@@ -24,7 +24,7 @@ Exemples : le prix du sérum se change dans l'ERP. Le titre « L'art du soin cap
 | Je veux changer… | Fichier |
 |---|---|
 | **Les publicités du haut de l'accueil** (titre, texte, prix, boutons, photos), les 4 engagements, la bannière promo | `frontend/src/content/home.ts`, le fichier prévu pour ça (§3) |
-| **Les deux bannières du haut de l'accueil et de la Boutique** (bienvenue, promotion de lancement) : date de la promotion de lancement et pourcentage | `frontend/src/content/shop.ts` (`promoStartDate`, `promoPercent`, voir § 3 bis) |
+| **Les trois bannières du haut de l'accueil et de la Boutique** (bienvenue, promotion de lancement, carte de fidélité) : date de la promotion de lancement et pourcentage | `frontend/src/content/shop.ts` (`promoStartDate`, `promoPercent`, voir § 3 bis) |
 | Les photos elles-mêmes | les déposer dans `frontend/public/images/` |
 | Le reste de la page d'accueil (sections produits, prestations, horaires) | `frontend/src/features/home/pages/HomePage.tsx` |
 | Le menu du haut, le bandeau doré, le pied de page | `frontend/src/app/layouts/PublicLayout.tsx` |
@@ -112,8 +112,8 @@ title: "L'art du soin",        // ou des guillemets doubles autour du texte
 
 ## 3 bis. La promotion de lancement : les bannières de l'accueil et de la Boutique
 
-En haut de l'accueil et de `/boutique`, deux bannières défilent (une toutes les 10 s) : « Bienvenue chez Dabo Hair » et
-« Promotion de lancement ». Les deux valeurs se règlent dans `frontend/src/content/shop.ts` :
+En haut de l'accueil et de `/boutique`, trois bannières défilent (une toutes les 10 s) : « Bienvenue chez Dabo Hair »,
+« Promotion de lancement » et « Carte de fidélité ». Les deux valeurs de la promotion se règlent dans `frontend/src/content/shop.ts` :
 
 ```ts
 export const shopLaunch = {
@@ -127,9 +127,11 @@ export const shopLaunch = {
   réduction, sinon plus rien ne l'annonce. Seule la bannière « Bienvenue » reste alors.
 - Format obligatoire `'AAAA-MM-JJ'`. Une date vide ou mal tapée (`'15/01/2027'`) ne casse pas la page : la bannière dit
   « Promotion de lancement : bientôt », sans date. Toujours vérifier `/boutique` après la modification.
+- Troisième bannière : la carte de fidélité (« 3 resserrages, le 4e offert », voir `docs/16_FIDELITE.md`). Elle reste
+  après le 15 janvier. Si la carte n'est pas encore en place sur le site à l'ouverture, la masquer (`visible: false`).
 - Le pourcentage s'affiche en point fort (« 15 % de réduction ») dès qu'il est rempli, par exemple `promoPercent: 15`.
 - Sur l'accueil, elles remplacent les publicités des gammes (choix du 29 décembre 2026) : celles-ci restent dans
-  `content/home.ts` avec `visible: false` ; remettre `true` pour les réafficher après les deux bannières.
+  `content/home.ts` avec `visible: false` ; remettre `true` pour les réafficher après les bannières.
   L'offre membre de la gamme n'est plus en tête de l'accueil : elle reste sur la fiche de la gamme et la page « Nos gammes ».
 - Sur la Boutique, les bannières ne s'affichent que sans filtre : une cliente qui cherche « leave in » voit ses produits tout de suite.
 - Le bouton « Créer mon compte pour être prévenue » promet un message. **Il n'y a pas encore d'envoi automatique** :

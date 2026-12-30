@@ -1,7 +1,8 @@
 /**
  * BANNIÈRES (hero) du haut de l'ACCUEIL et de la page Boutique : maquettes validées le 29 décembre 2026.
  * Sur l'accueil, elles remplacent les publicités des gammes (choix du propriétaire, 29 décembre 2026).
- * Deux bannières en carrousel, une toutes les 10 s : l'accueil des clientes, puis la promotion de lancement à venir.
+ * Trois bannières en carrousel, une toutes les 10 s : l'accueil des clientes, la promotion de lancement à venir,
+ * puis la carte de fidélité (ajoutée le 30 décembre 2026, voir docs/16_FIDELITE.md).
  *
  * Décisions d'Awa (rien n'est inventé) :
  * - `promoStartDate` : premier jour de la promotion de lancement, 'AAAA-MM-JJ' (15 janvier 2027, décidé le 30 décembre 2026).
@@ -80,6 +81,22 @@ export function shopHeroAds(launch = shopLaunch, page: 'shop' | 'home' = 'shop')
       imageWide: '/images/produits/masque-capillaire-1.webp',
       imageTall: '/images/produits/masque-capillaire-1.webp',
       imageAlt: 'Pot de masque capillaire Dabo Hair',
+      badge: null,
+    },
+    {
+      // Carte de fidélité (docs/16_FIDELITE.md, ajoutée à la version 1 le 30 décembre 2026) : seule la règle décidée
+      // (3 resserrages, le 4e offert, décidée le 30 décembre 2026) est annoncée ; validité et cas particuliers attendent la décision d'Awa.
+      eyebrow: 'Carte de fidélité',
+      title: '3 resserrages, le 4e offert',
+      text: 'À chaque resserrage au salon, un tampon s’ajoute sur votre compte. Au bout de trois, votre quatrième resserrage est gratuit. La carte démarre avec l’ouverture du site.',
+      tags: [],
+      highlights: ['1 resserrage = 1 tampon', 'Validé par le salon, rien à scanner', 'Votre carte dans votre espace'],
+      price: null,
+      primary: { label: 'Créer mon compte', to: '/inscription' },
+      secondary: { label: 'Réserver un resserrage', to: '/reserver?prestation=resserrage-twist' },
+      imageWide: '/images/publicites/carte-fidelite-horizontale.webp',
+      imageTall: '/images/publicites/carte-fidelite-verticale.webp',
+      imageAlt: 'Carte de fidélité Dabo Hair : trois tampons dorés et une quatrième case « offert »',
       badge: null,
     },
   ]

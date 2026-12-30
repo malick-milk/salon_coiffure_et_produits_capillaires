@@ -5,7 +5,8 @@
 
 ## 1. Le principe
 
-Après chaque resserrage, la cliente gagne un **tampon**. Avec **5 tampons**, son **6e resserrage est gratuit**.
+Après chaque resserrage, la cliente gagne un **tampon**. Avec **3 tampons**, son **4e resserrage est gratuit**
+(d'abord pensé à 5 + 1, ramené à 3 + 1 par le propriétaire le 30 décembre 2026 : plus atteignable).
 
 Pourquoi dès la version 1 : Awa a déjà une clientèle fidèle. Le site doit être la **continuité** du salon, pas un
 nouveau départ. Le programme donne une raison concrète de créer son compte et de réserver en ligne dès l'ouverture.
@@ -30,7 +31,7 @@ Choix retenu : **c'est le personnel qui valide.** Quand la coiffeuse ou la caiss
 | Question | Proposition | Décision d'Awa |
 |---|---|---|
 | Qu'est-ce qui donne un tampon ? | Un **resserrage** (twist simple ou micro twist) marqué « terminé » | à valider |
-| Combien pour la récompense ? | **5 tampons** : le 6e resserrage est gratuit | décidé (idée du 30/12) |
+| Combien pour la récompense ? | **3 tampons** : le 4e resserrage est gratuit | **décidé le 30/12** |
 | Que vaut la récompense ? | Un resserrage du **même type** que celui réservé (twist 5 000 F, micro twist 10 000 F) | à valider |
 | Durée de validité | Les tampons expirent **12 mois** après le dernier tampon | à valider |
 | Rendez-vous annulé ou « absent » | **Ne compte pas** | proposé |
@@ -41,8 +42,8 @@ Choix retenu : **c'est le personnel qui valide.** Quand la coiffeuse ou la caiss
 
 ## 4. Ce que chacun verra
 
-- **La cliente**, dans son espace : sa carte « 3 sur 5 », la date d'expiration, et au moment de réserver un
-  resserrage, la mention « offert » quand elle a 5 tampons.
+- **La cliente**, dans son espace : sa carte « 2 sur 3 », la date d'expiration, et au moment de réserver un
+  resserrage, la mention « offert » quand elle a 3 tampons.
 - **Le salon**, sur la fiche cliente de l'ERP : le nombre de tampons, l'historique, et un repère « resserrage offert
   à appliquer » dans le planning.
 - **L'analyste** : uniquement des totaux, jamais de nom ni de téléphone (voir § 6).
@@ -64,7 +65,15 @@ Choix retenu : **c'est le personnel qui valide.** Quand la coiffeuse ou la caiss
 - Seul le personnel du salon voit le détail par cliente ; l'analyste ne voit que les totaux.
 - À la suppression d'un compte, les tampons sont supprimés avec lui (les totaux anonymes restent).
 
-## 7. Prochaines étapes
+## 7. L'annonce sur le site
+
+Troisième annonce du carrousel de l'accueil et de la Boutique (maquette validée le 30 décembre 2026) :
+« 3 resserrages, le 4e offert », dans `frontend/src/content/shop.ts`. Elle n'annonce que la règle décidée.
+
+**À la mise en ligne, l'annonce ne doit être visible que si la carte fonctionne vraiment sur le site.**
+Si la carte n'est pas prête, masquer l'annonce (`visible: false` sur elle dans `shop.ts`) : sinon, c'est une promesse non tenue.
+
+## 8. Prochaines étapes
 
 1. Awa valide les règles du § 3.
 2. Maquette dans le canevas : carte dans l'espace client, mention « offert » à la réservation, fiche cliente ERP.

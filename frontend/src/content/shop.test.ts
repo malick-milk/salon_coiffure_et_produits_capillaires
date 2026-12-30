@@ -9,9 +9,9 @@ describe('bannières de la Boutique', () => {
     const ads = shopHeroAds()
     expect(ads[1]!.title).toBe('Promotion de lancement : à partir du vendredi 15 janvier')
     expect(ads[1]!.highlights).toEqual([])
-    expect(currentAds(ads, '2027-01-14')).toHaveLength(2)
-    // Le jour J, c'est la promotion de l'ERP qui prend le relais : plus de « bientôt »
-    expect(currentAds(ads, '2027-01-15').map((a) => a.title)).toEqual(['Bienvenue chez Dabo Hair'])
+    expect(currentAds(ads, '2027-01-14')).toHaveLength(3)
+    // Le jour J, c'est la promotion de l'ERP qui prend le relais : plus de « bientôt », la carte de fidélité reste
+    expect(currentAds(ads, '2027-01-15').map((a) => a.title)).toEqual(['Bienvenue chez Dabo Hair', '3 resserrages, le 4e offert'])
   })
 
   it('sans date : « bientôt », aucun pourcentage, aucune gamme, toujours affichée', () => {
@@ -21,7 +21,7 @@ describe('bannières de la Boutique', () => {
     expect(promo!.title).toBe('Promotion de lancement : bientôt')
     expect(promo!.highlights).toEqual([])
     expect(`${promo!.title} ${promo!.text}`).not.toMatch(/\d+\s?%/)
-    expect(currentAds(shopHeroAds({ promoStartDate: null, promoPercent: null }), '2027-06-01')).toHaveLength(2)
+    expect(currentAds(shopHeroAds({ promoStartDate: null, promoPercent: null }), '2027-06-01')).toHaveLength(3)
   })
 
   it('pourcentage connu : affiché en point fort', () => {
@@ -37,7 +37,7 @@ describe('bannières de la Boutique', () => {
   ])('promotion le %s : « à partir du %s », bannière visible jusqu’au %s inclus', (promoStartDate, label, eve) => {
     const ads = shopHeroAds({ promoStartDate, promoPercent: null })
     expect(ads[1]!.endsAt).toBe(eve)
-    expect(currentAds(ads, eve)).toHaveLength(2)
+    expect(currentAds(ads, eve)).toHaveLength(3)
     expect(ads[1]!.title).toBe(`Promotion de lancement : à partir du ${label}`)
   })
 
@@ -45,6 +45,19 @@ describe('bannières de la Boutique', () => {
     for (const promoStartDate of ['15/01/2027', '2027-1-15', ' 2027-01-15x', '2027-02-30']) {
       expect(shopHeroAds({ promoStartDate, promoPercent: null })[1]!.title).toBe('Promotion de lancement : bientôt')
     }
+  })
+
+  it('carte de fidélité (30 décembre 2026) : 3 resserrages, le 4e offert ; seule la règle décidée est annoncée', () => {
+    const loyalty = shopHeroAds()[2]!
+    expect(loyalty.eyebrow).toBe('Carte de fidélité')
+    expect(loyalty.title).toBe('3 resserrages, le 4e offert')
+    expect(loyalty.text).toContain('Au bout de trois, votre quatrième resserrage est gratuit.')
+    // Ni durée de validité ni montant : Awa n'a pas encore tranché (docs/16_FIDELITE.md § 3)
+    expect(`${loyalty.title} ${loyalty.text} ${loyalty.highlights!.join(' ')}`).not.toMatch(/mois|expir|valable|\d+\s?F\b|cinq|sixième/i)
+    expect(loyalty.endsAt ?? null).toBeNull()
+    expect(loyalty.primary).toEqual({ label: 'Créer mon compte', to: '/inscription' })
+    expect(loyalty.secondary).toEqual({ label: 'Réserver un resserrage', to: '/reserver?prestation=resserrage-twist' })
+    expect(shopHeroAds(undefined, 'home')[2]!.title).toBe('3 resserrages, le 4e offert')
   })
 
   it('pourcentage décimal écrit à la française', () => {

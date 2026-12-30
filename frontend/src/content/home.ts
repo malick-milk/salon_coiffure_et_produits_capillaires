@@ -55,8 +55,8 @@ export const homeContent = {
    * reste 10 secondes, au-delà presque personne ne voit les dernières). Avec une seule publicité, les flèches,
    * les points et le bouton Pause sont masqués. La gamme au prix membre, quand l'offre est active, passe en premier.
    * Images : imageWide pour ordinateur (environ 1600 × 1200 px), imageTall pour téléphone (1200 × 1600 px).
-   * Les publicités s'affichent dans l'ordre de la liste, APRÈS les deux bannières de content/shop.ts
-   * (« Bienvenue chez Dabo Hair », « Promotion de lancement »), qui ouvrent le carrousel depuis le 29 décembre 2026.
+   * Les publicités s'affichent dans l'ordre de la liste, APRÈS les bannières de content/shop.ts
+   * (« Bienvenue chez Dabo Hair », « Promotion de lancement », « Carte de fidélité »), qui ouvrent le carrousel depuis le 29 décembre 2026.
    */
   ads: [
     {
@@ -80,7 +80,7 @@ export const homeContent = {
     },
     {
       /** Masquée le 29 décembre 2026 (demande du propriétaire : plus de gamme en haut de l'accueil, les bannières
-       *  « Bienvenue » et « Promotion de lancement » de content/shop.ts passent à la place). Pour la réafficher : visible: true */
+       *  de content/shop.ts passent à la place). Pour la réafficher : visible: true */
       visible: false,
       eyebrow: 'Nouveau · Gamme complète',
       title: 'Six soins pour des cheveux à l’état pur',

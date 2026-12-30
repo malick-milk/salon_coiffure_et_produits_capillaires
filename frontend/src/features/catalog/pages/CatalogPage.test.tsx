@@ -1,4 +1,4 @@
-/** Boutique : les deux bannières en haut (maquettes validées le 29 décembre 2026), seulement sans filtre */
+/** Boutique : les bannières en haut (maquettes validées le 29 décembre 2026), seulement sans filtre */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
@@ -35,6 +35,9 @@ describe('CatalogPage, bannières', () => {
     expect(within(hero).getByRole('link', { name: /Découvrir les produits/ })).toHaveAttribute('href', '#produits')
     expect(document.getElementById('produits')).not.toBeNull()
     expect(within(hero).getByRole('link', { name: /Créer mon compte pour être prévenue/, hidden: true })).toHaveAttribute('href', '/inscription')
+    // 3e annonce : la carte de fidélité (maquette validée le 30 décembre 2026)
+    expect(within(hero).getByRole('heading', { level: 2, name: '3 resserrages, le 4e offert', hidden: true })).toBeInTheDocument()
+    expect(within(hero).getByRole('link', { name: /Réserver un resserrage/, hidden: true })).toHaveAttribute('href', '/reserver?prestation=resserrage-twist')
   })
 
   it('le 15 janvier 2027, jour de la promotion : la bannière « bientôt » est retirée, l’accueil reste', () => {
@@ -43,6 +46,7 @@ describe('CatalogPage, bannières', () => {
     const hero = screen.getByRole('region', { name: 'Bienvenue sur la boutique' })
     expect(within(hero).getByRole('heading', { level: 2, name: 'Bienvenue chez Dabo Hair' })).toBeInTheDocument()
     expect(within(hero).queryByRole('heading', { name: /Promotion de lancement/, hidden: true })).toBeNull()
+    expect(within(hero).getByRole('heading', { level: 2, name: '3 resserrages, le 4e offert', hidden: true })).toBeInTheDocument()
   })
 
   it('une cliente qui cherche ou filtre voit directement ses produits, sans bannière', () => {

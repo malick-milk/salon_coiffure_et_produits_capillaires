@@ -1,5 +1,6 @@
 /**
- * PARCOURS : les deux bannières (hero) du haut de la Boutique (maquettes validées le 29 décembre 2026).
+ * PARCOURS : les bannières (hero) du haut de la Boutique (maquettes validées les 29 et 30 décembre 2026 :
+ * bienvenue, promotion de lancement jusqu'au 14 janvier 2027, carte de fidélité).
  * Revue QA du 29 décembre 2026 : accueil des clientes + promotion de lancement, une toutes les 10 s,
  * seulement sur la boutique sans filtre ; l'accueil (même carrousel) ne doit pas régresser.
  *
@@ -28,7 +29,12 @@ const log = (ok, msg) => { if (!ok) failures++; console.log(`${ok ? 'OK  ' : 'FA
   const slides = hero.locator('[aria-roledescription="publicité"]')
   // La promotion de lancement commence le 15 janvier 2027 (content/shop.ts) : sa bannière « bientôt » part ce jour-là
   const beforePromo = new Date().toISOString().slice(0, 10) < '2027-01-15'
-  log((await slides.count()) === (beforePromo ? 2 : 1), `Boutique : ${beforePromo ? 2 : 1} bannière(s) (${await slides.count()})`)
+  // + la carte de fidélité (3e annonce, 30 décembre 2026), qui reste après le 15 janvier
+  const expectedSlides = beforePromo ? 3 : 2
+  log((await slides.count()) === expectedSlides, `Boutique : ${expectedSlides} bannières (${await slides.count()})`)
+  const loyalty = slides.nth(expectedSlides - 1)
+  const loyaltyText = await loyalty.textContent()
+  log(loyaltyText.includes('3 resserrages, le 4e offert') && (await loyalty.getAttribute('aria-hidden')) === 'true', 'Fidélité : « 3 resserrages, le 4e offert », en attente de son tour')
   const h1 = await page.locator('h1').allTextContents()
   log(h1.length === 1 && h1[0] === 'Boutique', `Boutique : un seul h1 = « Boutique » (${JSON.stringify(h1)})`)
   const welcome = slides.nth(0)
@@ -50,18 +56,18 @@ const log = (ok, msg) => { if (!ok) failures++; console.log(`${ok ? 'OK  ' : 'FA
   await page.keyboard.press('Tab')
   log((await page.evaluate(() => document.activeElement.id)) === 'catalog-search', 'Ancre : le Tab suivant arrive sur « Rechercher »')
 
-  // 3. Défilement toutes les 10 s, pause au survol (seulement tant qu'il y a deux bannières, avant le 15 janvier 2027)
-  if (beforePromo) {
+  // 3. Défilement toutes les 10 s, pause au survol (au moins deux bannières en toute saison : bienvenue et fidélité)
+  {
     await page.goto(BASE + '/boutique')
     await page.getByText('11 produits').waitFor()
     await page.mouse.move(5, 895)
     const t0 = Date.now()
-    await page.waitForFunction(() => document.querySelector('[data-active="true"]')?.getAttribute('aria-label')?.startsWith('2 sur 2'), null, { timeout: 15000 })
+    await page.waitForFunction(() => document.querySelector('[data-active="true"]')?.getAttribute('aria-label')?.startsWith('2 sur '), null, { timeout: 15000 })
     const secs = (Date.now() - t0) / 1000
     log(secs > 8.5 && secs < 11.5, `Défilement : bannière suivante après ${secs.toFixed(1)} s (attendu 10 s)`)
     await hero.hover()
     await page.waitForTimeout(11000)
-    log((await hero.locator('[data-active="true"]').getAttribute('aria-label')).startsWith('2 sur 2'), 'Défilement : arrêté tant que la souris est dessus')
+    log((await hero.locator('[data-active="true"]').getAttribute('aria-label')).startsWith('2 sur '), 'Défilement : arrêté tant que la souris est dessus')
   }
 
   // 4. Pas de bannière dès qu'on cherche, filtre ou change de page ; le tri seul la garde

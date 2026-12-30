@@ -53,8 +53,8 @@ export function HomePage() {
         openingHours: 'Mo-Su 09:00-19:00',
       })}</script>
 
-      {/* Un seul carrousel (29 décembre 2026, choix du propriétaire) : « Bienvenue chez Dabo Hair » puis « Promotion de
-          lancement », sans gamme ; les publicités de content/home.ts suivent si on les réaffiche (visible: true).
+      {/* Un seul carrousel (29 décembre 2026, choix du propriétaire) : « Bienvenue chez Dabo Hair », « Promotion de
+          lancement » puis « Carte de fidélité » (30 décembre 2026), sans gamme ; les publicités de content/home.ts suivent si on les réaffiche (visible: true).
           L'offre membre sur la gamme n'est plus en tête : elle reste sur la page « Nos gammes » et la fiche du produit. */}
       <AdCarousel ads={[...shopHeroAds(undefined, 'home'), ...homeContent.ads]} />
 

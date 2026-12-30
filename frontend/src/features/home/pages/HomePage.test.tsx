@@ -43,6 +43,7 @@ describe('Publicités de l’accueil', () => {
     const carousel = screen.getByRole('region', { name: 'Offres du moment' })
     expect(within(carousel).getByRole('heading', { level: 1, name: 'Bienvenue chez Dabo Hair' })).toBeInTheDocument()
     expect(within(carousel).getByRole('heading', { level: 2, name: 'Promotion de lancement : à partir du vendredi 15 janvier', hidden: true })).toBeInTheDocument()
+    expect(within(carousel).getByRole('heading', { level: 2, name: '3 resserrages, le 4e offert', hidden: true })).toBeInTheDocument()
     expect(within(carousel).queryByText(/gamme/i)).toBeNull()
     expect(within(carousel).queryByText(/F CFA/)).toBeNull()
     // Sur l'accueil, le bouton ouvre la boutique (pas d'ancre #produits sur cette page)
