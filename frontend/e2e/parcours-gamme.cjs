@@ -87,7 +87,8 @@ const text = async (locator) => (await locator.textContent()).replace(/[\u202f\u
   page.on('pageerror', (e) => errors.push(e.message))
   // Page « Nos gammes » sur téléphone : la nouvelle gamme y apparaît toute seule, en liste comme le panier
   await page.goto(BASE + '/')
-  await page.getByRole('link', { name: 'Gammes', exact: true }).click()
+  // Le lien « Gammes » de l'en-tête (le pied de page en a un aussi depuis le 31/12/2026)
+  await page.getByRole('banner').getByRole('link', { name: 'Gammes', exact: true }).click()
   await page.getByRole('heading', { level: 1, name: 'Nos gammes' }).waitFor()
   const list = page.getByRole('list', { name: 'Gammes' })
   const card = list.getByRole('listitem').filter({ hasText: 'Gamme au coco' })
