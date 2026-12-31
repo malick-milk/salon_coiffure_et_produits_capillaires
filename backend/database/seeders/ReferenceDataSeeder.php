@@ -65,6 +65,8 @@ class ReferenceDataSeeder extends Seeder
             Service::updateOrCreate(['slug' => $slug], [
                 'name' => $name, 'service_category_id' => $category->id, 'duration_minutes' => $duration,
                 'buffer_minutes' => 0, 'price' => $price, 'is_active' => $active, 'position' => $i, 'description' => $description,
+                // Carte de fidélité (31 décembre 2026) : les resserrages donnent un tampon (docs/16_FIDELITE.md)
+                'loyalty_eligible' => str_starts_with($slug, 'resserrage-'),
             ]);
         }
 

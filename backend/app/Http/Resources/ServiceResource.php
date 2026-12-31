@@ -24,6 +24,8 @@ class ServiceResource extends JsonResource
             'description' => $this->description,
             'duration_minutes' => $this->duration_minutes,
             'price' => $this->price,
+            // Carte de fidélité (31 décembre 2026) : cette prestation donne un tampon
+            'loyalty_eligible' => (bool) $this->loyalty_eligible,
             // Rappel de resserrage proposé pour cette prestation (délai fixé par Awa) : affiche l'invitation à créer un compte
             'resserrage_reminder' => $this->resserrage_after_days !== null && $this->resserrage_service_id !== null,
             // Délai et resserrage proposé : la date conseillée s'affiche dès la confirmation de la réservation

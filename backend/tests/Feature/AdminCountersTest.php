@@ -71,7 +71,7 @@ class AdminCountersTest extends TestCase
         $this->assertSame(['bookings_to_confirm'], array_keys($stylist));
         // Caissière : les commandes, pas les rendez-vous
         $cashier = $this->actingAs($this->staff('cashier'))->getJson('/api/v1/admin/counters')->assertOk()->json('data');
-        $this->assertSame(['orders_to_process'], array_keys($cashier));
+        $this->assertSame(['orders_to_process', 'bookings_to_confirm'], array_keys($cashier)); // la caisse voit le planning depuis le 31/12/2026 (carte de fidélité)
         // Analyste et propriétaire : les deux, des entiers et rien d'autre (aucun nom, aucun téléphone)
         foreach (['analyst', 'super_admin'] as $role) {
             $data = $this->actingAs($this->staff($role))->getJson('/api/v1/admin/counters')->assertOk()->json('data');

@@ -174,6 +174,23 @@ class HrContractsTest extends TestCase
             ->assertJsonPath('data.contract.commission.revenue', 12000)->assertJsonPath('data.contract.commission.commission', 1200);
     }
 
+    /** Carte de fidélité : sur un resserrage offert (prix 0), la commission se calcule sur le prix normal (Awa, 31/12/2026) */
+    public function test_commission_sur_le_prix_normal_d_un_resserrage_offert(): void
+    {
+        $this->actingAsRole('super_admin');
+        $stylist = Stylist::create(['display_name' => 'Fatou N.', 'is_active' => true]);
+        $c = $this->fatou();
+        $c->employee->update(['stylist_id' => $stylist->id]);
+        $service = Service::where('slug', 'resserrage-twist')->firstOrFail();
+        foreach ([[5000, 0, 1], [0, 5000, 2]] as $i => [$price, $offered, $day]) {
+            $start = Carbon::parse('2026-11-01 10:00')->addDays($day);
+            Booking::create(['reference' => 'RDV-F-'.$i, 'customer_id' => Customer::value('id'), 'service_id' => $service->id, 'stylist_id' => $stylist->id, 'status' => BookingStatus::Completed, 'starts_at' => $start, 'ends_at' => $start->copy()->addHour(),
+                'service_name' => $service->name, 'duration_minutes' => 60, 'price' => $price, 'loyalty_discount' => $offered]);
+        }
+        $this->getJson("/api/v1/admin/hr/employees/{$c->employee_id}")->assertOk()
+            ->assertJsonPath('data.contract.commission.revenue', 10000)->assertJsonPath('data.contract.commission.commission', 1000);
+    }
+
     public function test_le_contrat_signe_est_prive_et_retire_l_alerte(): void
     {
         Storage::fake('local');

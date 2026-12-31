@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\Employee;
 use App\Models\EmploymentContract;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * RÈGLES DES CONTRATS (Code du travail du Sénégal, loi n° 2026-18 du 3 septembre 2026, JO n° 7931 du 17 septembre 2026).
@@ -133,12 +134,16 @@ final class ContractRules
         return $alerts;
     }
 
-    /** Commission du mois : taux × prestations RÉALISÉES par sa fiche planning (prix figés des rendez-vous) */
+    /**
+     * Commission du mois : taux × prestations RÉALISÉES par sa fiche planning (prix figés des rendez-vous).
+     * Resserrage offert par la carte de fidélité : commission sur le PRIX NORMAL, c'est le salon qui offre,
+     * pas la coiffeuse (décision d'Awa du 31 décembre 2026) : price + loyalty_discount.
+     */
     public static function commission(EmploymentContract $c, Carbon $month): array
     {
         $stylistId = $c->employee->stylist_id;
         $revenue = $stylistId ? (int) Booking::query()->where('stylist_id', $stylistId)->where('status', BookingStatus::Completed->value)
-            ->whereBetween('starts_at', [$month->copy()->startOfMonth(), $month->copy()->endOfMonth()])->sum('price') : 0;
+            ->whereBetween('starts_at', [$month->copy()->startOfMonth(), $month->copy()->endOfMonth()])->sum(DB::raw('price + loyalty_discount')) : 0;
         $rate = (float) $c->commission_rate;
 
         return ['month' => $month->format('Y-m'), 'linked' => (bool) $stylistId, 'revenue' => $revenue, 'rate' => $rate,

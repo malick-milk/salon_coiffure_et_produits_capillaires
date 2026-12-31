@@ -53,6 +53,12 @@ class Customer extends Model
         return $this->hasMany(Booking::class);
     }
 
+    /** @return HasMany<LoyaltyStamp, $this> */
+    public function loyaltyStamps(): HasMany
+    {
+        return $this->hasMany(LoyaltyStamp::class);
+    }
+
     /** @return HasMany<Address, $this> */
     public function addresses(): HasMany
     {

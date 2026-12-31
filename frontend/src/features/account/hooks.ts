@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ME_KEY, useMe } from '@/features/auth/hooks'
-import { cancelMyBooking, fetchMyBookings, fetchPreferences, updatePreferences, fetchMyNotifications, fetchMyOrder, fetchMyOrders, markMyNotificationsRead, snoozeMyNotification, updateProfile } from './api'
+import { cancelMyBooking, fetchMyBookings, fetchMyLoyalty, fetchPreferences, updatePreferences, fetchMyNotifications, fetchMyOrder, fetchMyOrders, markMyNotificationsRead, snoozeMyNotification, updateProfile } from './api'
 
 export const useMyOrders = () => useQuery({ queryKey: ['me', 'orders'], queryFn: fetchMyOrders })
 export const useMyOrder = (reference: string) => useQuery({ queryKey: ['me', 'orders', reference], queryFn: () => fetchMyOrder(reference) })
@@ -26,6 +26,12 @@ export function useUpdateProfile() {
  * Notifications du profil : seulement si la personne est connectée (sinon, aucune requête).
  * Rechargées toutes les 5 minutes : la pastille de la cloche reste à jour sans recharger la page.
  */
+/** Carte de fidélité : seulement pour une cliente connectée (aussi lue par la réservation et le rappel) */
+export function useMyLoyalty() {
+  const { data: user } = useMe()
+  return useQuery({ queryKey: ['me', 'loyalty'], queryFn: fetchMyLoyalty, enabled: Boolean(user), staleTime: 60_000 })
+}
+
 export function useMyNotifications() {
   const { data: user } = useMe()
   return useQuery({ queryKey: ['me', 'notifications'], queryFn: fetchMyNotifications, enabled: Boolean(user), staleTime: 60_000, refetchInterval: 300_000 })

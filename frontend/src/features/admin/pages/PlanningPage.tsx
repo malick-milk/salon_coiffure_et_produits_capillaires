@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Seo } from '@/components/common/Seo'
 import { QueryError } from '@/components/common/States'
 import { StatusBadge } from '@/components/common/StatusBadge'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCan } from '@/features/auth/permissions'
@@ -12,7 +13,7 @@ import { formatDuration, formatLongDate, formatPrice } from '@/lib/format'
 import { apiErrorMessage } from '@/lib/http'
 import type { BookingStatus } from '@/types/api'
 import type { AdminBooking } from '@/types/admin'
-import { useAdminBookings, useAdminCounters, useBookingsToConfirm, useChangeBookingStatus } from '../api'
+import { useAdminBookings, useAdminCounters, useBookingsToConfirm, useChangeBookingStatus, useLoyaltyReward } from '../api'
 import { ViewTabs } from '../components/ViewTabs'
 import { confirmSubtitle } from '../waitingSince'
 import { AdminInput, Card, Feedback, PageHeader } from '../components/ui'
@@ -40,6 +41,7 @@ export function PlanningPage() {
   const waiting = useAdminCounters(true).data?.bookings_to_confirm
   const bookings = toConfirm ? pending : week
   const change = useChangeBookingStatus()
+  const reward = useLoyaltyReward()
   const canManage = useCan('bookings.manage')
   const [cancelling, setCancelling] = useState<string | null>(null)
   const [reason, setReason] = useState('')
@@ -56,7 +58,8 @@ export function PlanningPage() {
     change.mutate({ reference: b.reference, status, reason: why }, { onSuccess: () => { setCancelling(null); setReason('') }, onSettled: () => { sending.current = false } })
   }
   const row = (b: AdminBooking, showDate: boolean) => (
-    <BookingRow key={b.reference} b={b} showDate={showDate} canManage={canManage} busy={change.isPending} act={act}
+    <BookingRow key={b.reference} b={b} showDate={showDate} canManage={canManage} busy={change.isPending || reward.isPending} act={act}
+      onReward={(apply) => reward.mutate({ reference: b.reference, apply })}
       cancelling={cancelling === b.reference} onCancel={() => setCancelling(b.reference)} onCancelBack={() => setCancelling(null)} reason={reason} setReason={setReason} />
   )
 
@@ -81,6 +84,7 @@ export function PlanningPage() {
         { label: 'Semaine', to: '?', active: !toConfirm },
       ]} />
       {change.isError && <Feedback kind="error">{firstError(change.error)}</Feedback>}
+      {reward.isError && <Feedback kind="error">{firstError(reward.error)}</Feedback>}
       {bookings.isError ? <QueryError message={apiErrorMessage(bookings.error)} onRetry={() => bookings.refetch()} />
         : bookings.isPending ? <Skeleton className="h-80 bg-erp-line" />
         : toConfirm ? (
@@ -99,10 +103,15 @@ export function PlanningPage() {
 }
 
 /** Un rendez-vous et ses actions ; `showDate` : la vue « À confirmer » mélange les semaines, la date est donc écrite sur la ligne */
-function BookingRow({ b, showDate, canManage, busy, act, cancelling, onCancel, onCancelBack, reason, setReason }: {
+function BookingRow({ b, showDate, canManage, busy, act, onReward, cancelling, onCancel, onCancelBack, reason, setReason }: {
   b: AdminBooking; showDate: boolean; canManage: boolean; busy: boolean; act: (b: AdminBooking, status: BookingStatus, why?: string) => void
+  onReward: (apply: boolean) => void
   cancelling: boolean; onCancel: () => void; onCancelBack: () => void; reason: string; setReason: (v: string) => void
 }) {
+  // Carte de fidélité : offert déjà appliqué, ou cliente à 3 tampons sur un resserrage à venir (la caisse l'applique)
+  const offered = (b.loyalty_discount ?? 0) > 0
+  const open = b.status === 'pending' || b.status === 'confirmed'
+  const canOffer = !offered && open && Boolean(b.loyalty?.eligible && b.loyalty.reward_available)
   return (
     <li className="flex flex-col gap-3 rounded-xl border border-erp-line p-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -110,7 +119,11 @@ function BookingRow({ b, showDate, canManage, busy, act, cancelling, onCancel, o
           ? <span className="flex w-32 flex-col"><strong>{formatLongDate(b.starts_at.slice(0, 10)).replace(/^./, (c) => c.toUpperCase())}</strong><span className="text-sm text-erp-muted">{b.starts_at.slice(11, 16)}</span></span>
           : <strong className="w-14 text-lg">{b.starts_at.slice(11, 16)}</strong>}
         <span className="flex min-w-52 flex-1 flex-col text-sm">
-          <span className="font-semibold">{b.service_name} · {formatDuration(b.duration_minutes)} · {formatPrice(b.price)}</span>
+          <span className="font-semibold">
+            {b.service_name} · {formatDuration(b.duration_minutes)} · {offered ? <>Offert <span className="font-normal whitespace-nowrap text-erp-muted">(prix normal {formatPrice(b.loyalty_discount!)})</span></> : <span className="whitespace-nowrap">{formatPrice(b.price)}</span>}
+            {offered && <> <Badge tone="success">Carte de fidélité</Badge></>}
+          </span>
+          {canOffer && <span className="font-semibold text-gold-text">Carte de fidélité pleine ({b.loyalty!.stamps} / {b.loyalty!.goal}) : ce resserrage peut être offert</span>}
           <span className="text-erp-muted">{b.customer_name}{b.customer_phone ? ` (${b.customer_phone})` : ''} · avec {b.stylist_name} · {b.reference}</span>
           {b.customer_notes && <span className="text-erp-muted">« {b.customer_notes} »</span>}
         </span>
@@ -120,6 +133,8 @@ function BookingRow({ b, showDate, canManage, busy, act, cancelling, onCancel, o
             {b.allowed_transitions.filter((s) => s !== 'cancelled').map((s) => (
               <Button key={s} size="sm" variant={s === 'confirmed' ? 'erpPrimary' : 'erpDark'} disabled={busy} onClick={() => act(b, s)}>{ACTIONS[s]}</Button>
             ))}
+            {canOffer && <Button size="sm" variant="erpPrimary" disabled={busy} onClick={() => onReward(true)}>Appliquer l’offert</Button>}
+            {offered && open && <Button size="sm" variant="erpSubtle" disabled={busy} onClick={() => onReward(false)}>Retirer l’offert</Button>}
             {b.allowed_transitions.includes('cancelled') && <Button size="sm" variant="erpSubtle" disabled={busy} onClick={onCancel}>Annuler…</Button>}
           </div>
         )}

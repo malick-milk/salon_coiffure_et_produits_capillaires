@@ -73,6 +73,9 @@ export interface AdminBooking {
   price: Money
   customer_notes: string | null
   allowed_transitions: BookingStatus[]
+  loyalty_discount?: Money // resserrage offert appliqué par la caisse : prix normal (0 = payant)
+  /** Carte de fidélité de la cliente ; null pour l'analyste (loi 2008-12) */
+  loyalty?: { eligible: boolean; stamps: number; goal: number; reward_available: boolean } | null
 }
 
 export type ProductOrigin = 'made' | 'resold' // fabriqué par Dabo Hair, ou acheté et revendu
@@ -153,9 +156,11 @@ export interface AdminCustomer {
   total_spent: Money | null // null pour la caisse (montants réservés à la gérante, 28 novembre 2026)
   since: string | null
   marketing: { status: 'yes' | 'no' | 'withdrawn'; source: string | null; at: string | null; by: string | null }
+  /** Carte de fidélité (31 décembre 2026) ; null pour l'analyste */
+  loyalty?: { stamps: number; goal: number; reward_available: boolean; reward_booking: string | null } | null
 }
 
-export type CustomersPage = { data: AdminCustomer[]; meta: PageMeta & { marketing_total: number; can_see_amounts: boolean } }
+export type CustomersPage = { data: AdminCustomer[]; meta: PageMeta & { marketing_total: number; can_see_amounts: boolean; can_adjust_loyalty?: boolean } }
 
 export type StaffRole = 'super_admin' | 'manager' | 'cashier' | 'stylist' | 'stock_keeper'
 

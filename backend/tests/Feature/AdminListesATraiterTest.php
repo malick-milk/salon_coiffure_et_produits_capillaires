@@ -37,9 +37,10 @@ class AdminListesATraiterTest extends TestCase
         $this->actingAs($client)->getJson('/api/v1/admin/bookings?to_confirm=1')->assertForbidden();
     }
 
-    public function test_la_caissiere_ne_voit_pas_les_rendez_vous_et_le_magasinier_ni_l_un_ni_l_autre(): void
+    /** Depuis le 31 décembre 2026, la caisse voit le planning (elle applique le resserrage offert, décision d'Awa) */
+    public function test_la_caissiere_voit_les_rendez_vous_et_le_magasinier_ni_l_un_ni_l_autre(): void
     {
-        $this->actingAs($this->staff('cashier'))->getJson('/api/v1/admin/bookings?to_confirm=1')->assertForbidden();
+        $this->actingAs($this->staff('cashier'))->getJson('/api/v1/admin/bookings?to_confirm=1')->assertOk();
         $this->actingAs($this->staff('cashier'))->getJson('/api/v1/admin/orders?to_process=1')->assertOk();
         $this->actingAs($this->staff('stock_keeper'))->getJson('/api/v1/admin/orders?to_process=1')->assertForbidden();
         $this->actingAs($this->staff('stock_keeper'))->getJson('/api/v1/admin/bookings?to_confirm=1')->assertForbidden();

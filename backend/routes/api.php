@@ -84,6 +84,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
         Route::get('me/orders', [AccountController::class, 'orders']);
         Route::get('me/orders/{reference}', [AccountController::class, 'order']);
         Route::get('me/bookings', [AccountController::class, 'bookings']);
+        Route::get('me/loyalty', [AccountController::class, 'loyalty']); // carte de fidélité (31 décembre 2026)
         Route::post('me/bookings/{reference}/cancel', [AccountController::class, 'cancelBooking']);
         Route::patch('me/profile', [AccountController::class, 'updateProfile']);
         // Rappels de resserrage et messages du salon : rubrique « Notifications » du profil
@@ -115,6 +116,9 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
 
             Route::get('bookings', [BookingAdminController::class, 'index'])->middleware('permission:bookings.view');
             Route::patch('bookings/{reference}/status', [BookingAdminController::class, 'updateStatus'])->middleware('permission:bookings.manage');
+            // Resserrage offert par la carte de fidélité : appliqué (ou retiré) par la caisse, jamais en ligne
+            Route::post('bookings/{reference}/loyalty-reward', [BookingAdminController::class, 'applyLoyaltyReward'])->middleware('permission:bookings.manage');
+            Route::delete('bookings/{reference}/loyalty-reward', [BookingAdminController::class, 'removeLoyaltyReward'])->middleware('permission:bookings.manage');
 
             Route::get('products', [CatalogAdminController::class, 'products'])->middleware('permission:products.view');
             Route::patch('products/{product}', [CatalogAdminController::class, 'updateProduct'])->middleware('permission:products.manage');
@@ -153,6 +157,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
 
             Route::get('customers', [CustomerAdminController::class, 'index'])->middleware('permission:customers.view');
             Route::post('customers/{customer}/marketing-consent', [CustomerAdminController::class, 'recordMarketingConsent'])->middleware('permission:customers.consent');
+            Route::post('customers/{customer}/loyalty-adjustments', [CustomerAdminController::class, 'adjustLoyalty'])->middleware('permission:loyalty.adjust');
 
             Route::middleware('permission:users.manage')->group(function () {
                 Route::get('users', [TeamAdminController::class, 'users']);

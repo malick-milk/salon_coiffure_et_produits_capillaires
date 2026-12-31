@@ -25,11 +25,11 @@ class Service extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['service_category_id', 'name', 'slug', 'description', 'duration_minutes', 'buffer_minutes', 'price', 'image_path', 'is_active', 'position', 'resserrage_service_id', 'resserrage_after_days'];
+    protected $fillable = ['service_category_id', 'name', 'slug', 'description', 'duration_minutes', 'buffer_minutes', 'price', 'image_path', 'is_active', 'position', 'resserrage_service_id', 'resserrage_after_days', 'loyalty_eligible'];
 
     protected function casts(): array
     {
-        return ['duration_minutes' => 'integer', 'buffer_minutes' => 'integer', 'price' => 'integer', 'is_active' => 'boolean'];
+        return ['duration_minutes' => 'integer', 'buffer_minutes' => 'integer', 'price' => 'integer', 'is_active' => 'boolean', 'loyalty_eligible' => 'boolean'];
     }
 
     /** @return BelongsTo<ServiceCategory, $this> */

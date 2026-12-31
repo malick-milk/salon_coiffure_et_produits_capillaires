@@ -21,6 +21,7 @@ import { MissingFieldsSummary } from '@/components/common/MissingFields'
 import { focusFirstInvalid } from '@/lib/focusFirstInvalid'
 import type { MissingItem } from '@/lib/missingFields'
 import { apiErrorMessage, apiErrorStatus, type ValidationErrorBody } from '@/lib/http'
+import { useMyLoyalty } from '@/features/account/hooks'
 import { useMe } from '@/features/auth/hooks'
 import type { BookingConfirmation, Service } from '@/types/api'
 import { ADVANCE_DELAY_MS, isGhostTap } from '../autoAdvance'
@@ -158,6 +159,9 @@ export function BookingPage() {
   const createBooking = useCreateBooking()
 
   const service = services.data?.find((s) => s.id === state.serviceId) ?? null
+  // Carte de fidélité pleine et resserrage choisi : le récapitulatif annonce l'offert (appliqué par le salon)
+  const loyalty = useMyLoyalty()
+  const loyaltyOffered = Boolean(service?.loyalty_eligible && loyalty.data?.reward_available)
   const stylistId = typeof state.stylist === 'number' ? state.stylist : null
   const stylistName = state.stylist === 'any' ? 'Peu importe' : stylists.data?.find((s) => s.id === state.stylist)?.display_name ?? null
 
@@ -285,7 +289,7 @@ export function BookingPage() {
             )}
           </section>
 
-          <BookingSummary service={service} stylistName={stylistName} date={state.date} time={state.time} />
+          <BookingSummary service={service} stylistName={stylistName} date={state.date} time={state.time} loyaltyOffered={loyaltyOffered} />
         </div>
       </div>
     </div>

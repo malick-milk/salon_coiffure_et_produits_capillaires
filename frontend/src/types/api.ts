@@ -122,6 +122,7 @@ export interface Service {
   description: string | null
   duration_minutes: number
   price: Money
+  loyalty_eligible?: boolean // donne un tampon sur la carte de fidélité (31 décembre 2026)
   resserrage_reminder?: boolean // un rappel de resserrage existe pour cette prestation (délai fixé par Awa)
   /** Délai conseillé et resserrage proposé (27 novembre 2026) ; null pour une prestation sans resserrage */
   resserrage?: { after_days: number; delay_label: string; slug: string; name: string; price: Money; duration_minutes: number } | null
@@ -295,11 +296,24 @@ export interface CustomerBooking {
   starts_at: string
   duration_minutes: number
   price: Money
+  loyalty_discount?: Money // resserrage offert par la carte de fidélité : prix normal (0 = payant)
   can_cancel: boolean // jusqu'à 24 h avant (RG-RES-04)
   cancelled_by: 'customer' | 'staff' | 'system' | null
   cancellation_reason: string | null // motif donné par le salon (étape 13)
   /** Date conseillée du resserrage (twists, hors rendez-vous annulé ou manqué) */
   resserrage?: { advised_on: string; delay_label: string; slug: string; name: string; price: Money; duration_minutes: number } | null
+}
+
+// ---------- Carte de fidélité (docs/16_FIDELITE.md, 31 décembre 2026) ----------
+export interface LoyaltyStatus {
+  stamps: number
+  goal: number // 3 : le 4e resserrage est offert
+  reward_available: boolean // 3 tampons et aucun resserrage offert déjà réservé
+  reward_booking: string | null // référence du rendez-vous sur lequel le salon a appliqué l'offert
+  expires_on: string | null // AAAA-MM-JJ : 12 mois après le dernier tampon
+}
+export interface LoyaltyCardData extends LoyaltyStatus {
+  history: { date: string; kind: 'earned' | 'redeemed' | 'expired' | 'adjust_add' | 'adjust_remove'; delta: number; service_name: string | null }[]
 }
 
 // ---------- Étape 13 : avis clients et enquête de satisfaction ----------

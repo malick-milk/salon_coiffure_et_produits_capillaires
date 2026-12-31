@@ -21,6 +21,7 @@ class CustomerBookingResource extends JsonResource
             'starts_at' => $this->starts_at->format('Y-m-d\TH:i:s'),
             'duration_minutes' => $this->duration_minutes,
             'price' => $this->price,
+            'loyalty_discount' => $this->loyalty_discount, // resserrage offert par la carte de fidélité (prix normal)
             'can_cancel' => self::canCancel($this->resource), // calculé à la lecture : dépend de l'heure
             // Étape 13 : la cliente voit qui a annulé et pourquoi (le motif du salon lui est aussi envoyé)
             'cancelled_by' => $this->cancelled_by,

@@ -12,6 +12,7 @@ use App\Http\Resources\UserResource;
 use App\Models\Booking;
 use App\Models\Order;
 use App\Notifications\BookingCancelledByCustomer;
+use App\Services\Loyalty\LoyaltyCard;
 use App\Support\Notify;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -46,6 +47,17 @@ class AccountController extends Controller
             ->with(['stylist', 'service.resserrageService'])->latest('starts_at')->get();
 
         return CustomerBookingResource::collection($bookings);
+    }
+
+    /** Ma carte de fidélité (31 décembre 2026) : solde, récompense, expiration et historique des tampons */
+    public function loyalty(Request $request, LoyaltyCard $card): JsonResponse
+    {
+        $customer = $request->user()->customer;
+        if (! $customer) {
+            return response()->json(['data' => ['stamps' => 0, 'goal' => LoyaltyCard::GOAL, 'reward_available' => false, 'reward_booking' => null, 'expires_on' => null, 'history' => []]]);
+        }
+
+        return response()->json(['data' => [...$card->status($customer), 'history' => $card->history($customer)]]);
     }
 
     public function cancelBooking(string $reference): CustomerBookingResource

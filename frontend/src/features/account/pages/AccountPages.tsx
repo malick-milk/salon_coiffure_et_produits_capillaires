@@ -21,6 +21,7 @@ import { useRebuy } from '../rebuy'
 import { daysFromToday } from '@/lib/resserrage'
 import { apiErrorMessage, apiErrorStatus, type ValidationErrorBody } from '@/lib/http'
 import type { AccountNotification, CustomerBooking, OrderSummary, Preferences } from '@/types/api'
+import { LoyaltyCard } from '../components/LoyaltyCard'
 import { ResserrageCard } from '../components/ResserrageCard'
 import { useCancelBooking, useMarkNotificationsRead, useMyBookings, useMyNotifications, useMyOrder, useMyOrders, usePreferences, useUpdatePreferences, useUpdateProfile } from '../hooks'
 
@@ -54,6 +55,7 @@ export function AccountOverviewPage() {
       <Seo title="Mon compte" />
       <PageTitle>Bonjour {user?.first_name}</PageTitle>
       {reminder && <ResserrageCard notification={reminder} />}
+      <LoyaltyCard />
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="border-gold-dark bg-gold-soft">
           <p className="text-[13px] font-semibold tracking-[0.14em] text-gold uppercase">Prochain rendez-vous</p>
@@ -292,7 +294,7 @@ function BookingRow({ booking: b, confirming, pending, onAsk, onAbort, onConfirm
       <div className="flex w-16 flex-col items-center"><strong className="text-2xl">{d.getUTCDate()}</strong><span className="text-xs text-muted uppercase">{new Intl.DateTimeFormat('fr-FR', { month: 'short', timeZone: 'UTC' }).format(d)}</span></div>
       <div className="flex min-w-48 flex-1 flex-col gap-1">
         <strong>{b.service_name}</strong>
-        <span className="text-sm text-muted">{time(b.starts_at)} · {formatDuration(b.duration_minutes)} · {b.stylist_name} · {formatPrice(b.price)} · {b.reference}</span>
+        <span className="text-sm text-muted">{time(b.starts_at)} · {formatDuration(b.duration_minutes)} · {b.stylist_name} · {(b.loyalty_discount ?? 0) > 0 ? `Offert par la carte de fidélité (prix normal ${formatPrice(b.loyalty_discount!)})` : formatPrice(b.price)} · {b.reference}</span>
         {b.resserrage && <ResserrageLine booking={b} resserrage={b.resserrage} />}
         {b.status === 'cancelled' && b.cancellation_reason && (
           <span className="text-sm text-[#fca5a5]">Annulé par le salon · Motif : {b.cancellation_reason}. <Link to="/reserver" className="font-semibold text-gold underline">Choisir un autre créneau</Link></span>

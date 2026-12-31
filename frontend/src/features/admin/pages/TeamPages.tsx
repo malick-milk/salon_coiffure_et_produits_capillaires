@@ -11,7 +11,7 @@ import { ROLE_LABELS, useCan } from '@/features/auth/permissions'
 import { formatPrice } from '@/lib/format'
 import { apiErrorMessage } from '@/lib/http'
 import type { AdminCustomer, StaffRole } from '@/types/admin'
-import { useAdminCustomers, useAudit, useRecordMarketingConsent, useCreateStaff, useRoles, useStaff, useUpdateStaff } from '../api'
+import { useAdjustLoyalty, useAdminCustomers, useAudit, useRecordMarketingConsent, useCreateStaff, useRoles, useStaff, useUpdateStaff } from '../api'
 import { AdminField, AdminInput, AdminSelect, Card, dateTime, Feedback, PageHeader, Table } from '../components/ui'
 import { firstError } from './OrdersPages'
 
@@ -26,6 +26,10 @@ export function CustomersPage() {
   // Le panneau s'ouvre en haut de la page : on y amène le focus (clavier, lecteur d'écran), une seule fois à l'ouverture
   useEffect(() => { if (confirming) panel.current?.focus() }, [confirming])
   const amounts = customers.data?.meta.can_see_amounts ?? false
+  // Carte de fidélité : colonne pour le personnel qui voit l'identité ; correction réservée à la propriétaire
+  const loyaltyShown = customers.data?.data.some((c) => c.loyalty) ?? false
+  const canAdjust = customers.data?.meta.can_adjust_loyalty ?? false
+  const [adjusting, setAdjusting] = useState<AdminCustomer | null>(null)
   const [search, setSearch] = useState(filters.search ?? '')
   const update = (key: string, value: string) => {
     const next = new URLSearchParams(params)
@@ -58,6 +62,7 @@ export function CustomersPage() {
           </div>
         </section>
       )}
+      {adjusting && <LoyaltyAdjustDialog customer={adjusting} onClose={() => setAdjusting(null)} />}
       <Card>
         <form role="search" className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); update('search', search.trim()) }}>
           <div className="min-w-56 flex-1"><AdminField label="Rechercher (nom, téléphone, email)" htmlFor="c-search"><AdminInput id="c-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} /></AdminField></div>
@@ -70,13 +75,14 @@ export function CustomersPage() {
         </form>
         {customers.isError ? <QueryError message={apiErrorMessage(customers.error)} onRetry={() => customers.refetch()} />
           : customers.isPending ? <Skeleton className="h-60 bg-erp-line" /> : (
-            <Table head={['Client', 'Contact', 'Compte', 'Offres par e-mail', 'Commandes', 'RDV', ...(amounts ? ['Dépensé'] : []), 'Depuis']} minWidth={900}>
+            <Table head={['Client', 'Contact', 'Compte', 'Offres par e-mail', ...(loyaltyShown ? ['Fidélité'] : []), 'Commandes', 'RDV', ...(amounts ? ['Dépensé'] : []), 'Depuis']} minWidth={900}>
               {customers.data.data.map((c) => (
                 <tr key={c.id}>
                   <td className="font-semibold">{c.name}{c.type === 'reseller' && <> <Badge tone="info">Revendeur</Badge></>}</td>
                   <td>{c.phone}{c.email && <><br /><span className="text-xs text-erp-muted">{c.email}</span></>}</td>
                   <td>{c.has_account ? 'Inscrit' : 'Invité'}</td>
                   <td><MarketingCell customer={c} onAsk={canConsent ? () => setConfirming(c) : undefined} /></td>
+                  {loyaltyShown && <td><LoyaltyCell customer={c} onAdjust={canAdjust ? () => setAdjusting(c) : undefined} /></td>}
                   <td>{c.orders_count}</td>
                   <td>{c.bookings_count}</td>
                   {amounts && <td className="font-semibold whitespace-nowrap">{c.total_spent === null ? '—' : formatPrice(c.total_spent)}</td>}
@@ -87,6 +93,71 @@ export function CustomersPage() {
           )}
       </Card>
     </>
+  )
+}
+
+/** Fidélité : « 2 / 3 », « Offert à utiliser » (3 tampons), « Offert réservé », ou — ; lien « Corriger » pour la propriétaire */
+function LoyaltyCell({ customer: c, onAdjust }: { customer: AdminCustomer; onAdjust?: () => void }) {
+  const l = c.loyalty
+  if (!l) return <>—</>
+  return (
+    <div className="flex flex-col items-start gap-1">
+      {l.reward_booking ? <Badge tone="success" className="whitespace-nowrap">Offert réservé</Badge>
+        : l.reward_available ? <Badge tone="gold" className="whitespace-nowrap">Offert à utiliser</Badge>
+        : l.stamps > 0 ? <span className="font-semibold whitespace-nowrap">{l.stamps} / {l.goal}</span>
+        : <span className="text-erp-muted">—</span>}
+      {onAdjust && <button type="button" data-loyalty-adjust={c.id} onClick={onAdjust} className="min-h-11 text-xs font-semibold text-gold-text underline underline-offset-4">Corriger<span className="sr-only"> la carte de {c.name}</span></button>}
+    </div>
+  )
+}
+
+/** Correction d'une carte (maquette validée le 31 décembre 2026) : +1 ou −1 tampon, motif obligatoire, inscrit au journal d'audit */
+function LoyaltyAdjustDialog({ customer, onClose }: { customer: AdminCustomer; onClose: () => void }) {
+  const adjust = useAdjustLoyalty()
+  const [delta, setDelta] = useState<1 | -1>(1)
+  const [reason, setReason] = useState('')
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => { ref.current?.focus() }, [])
+  // À la fermeture, le focus revient sur le lien « Corriger » de la cliente (clavier, lecteur d'écran)
+  const close = () => {
+    onClose()
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-loyalty-adjust="${customer.id}"]`)?.focus())
+  }
+  // Échap ferme le panneau (écouté sur la page : le focus peut être dans le champ du motif)
+  const closeRef = useRef(close)
+  closeRef.current = close
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    adjust.mutate({ customerId: customer.id, delta, reason: reason.trim() }, { onSuccess: close })
+  }
+  return (
+    <section ref={ref} tabIndex={-1} aria-labelledby="loyalty-adjust-title" className="flex max-w-2xl flex-col gap-3 rounded-2xl border border-erp-line-strong bg-white p-4 text-sm outline-none">
+      <h2 id="loyalty-adjust-title" className="font-semibold">Corriger la carte de fidélité de {customer.name}</h2>
+      <p className="text-erp-muted">Carte actuelle : {customer.loyalty?.stamps ?? 0} / {customer.loyalty?.goal ?? 3}. La correction, votre nom et le motif sont inscrits au journal d’audit.</p>
+      {adjust.isError && <Feedback kind="error">{firstError(adjust.error)}</Feedback>}
+      <form className="flex flex-col gap-3" onSubmit={submit}>
+        <fieldset className="flex flex-wrap gap-2">
+          <legend className="mb-1 font-semibold">Correction</legend>
+          {([[1, 'Ajouter 1 tampon'], [-1, 'Retirer 1 tampon']] as const).map(([d, label]) => (
+            <label key={d} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-erp-line-strong px-4 has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-text has-[:focus-visible]:ring-offset-2">
+              <input type="radio" name="loyalty-delta" className="sr-only" checked={delta === d} onChange={() => setDelta(d)} />{label}
+            </label>
+          ))}
+        </fieldset>
+        <AdminField label="Motif (obligatoire)" htmlFor="loyalty-reason">
+          <AdminInput id="loyalty-reason" value={reason} onChange={(e) => setReason(e.target.value)} required minLength={5} maxLength={255} placeholder="Ex. : resserrage du 18 décembre oublié" />
+        </AdminField>
+        <div className="flex flex-wrap gap-2.5">
+          <Button type="submit" variant="erpPrimary" size="sm" disabled={adjust.isPending || reason.trim().length < 5}>Enregistrer la correction</Button>
+          <Button type="button" variant="erpSubtle" size="sm" onClick={close}>Annuler</Button>
+        </div>
+      </form>
+    </section>
   )
 }
 

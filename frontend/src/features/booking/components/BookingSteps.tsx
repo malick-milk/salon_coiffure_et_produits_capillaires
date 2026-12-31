@@ -206,7 +206,11 @@ export function DateTimeStep({
   )
 }
 
-export function BookingSummary({ service, stylistName, date, time }: { service: Service | null; stylistName: string | null; date: string | null; time: string | null }) {
+/**
+ * loyaltyOffered : cliente connectée, carte pleine, prestation éligible. L'offert est appliqué par le SALON
+ * (décision d'Awa du 31 décembre 2026) : on l'annonce, sans afficher un total à 0 F que le site ne garantit pas seul.
+ */
+export function BookingSummary({ service, stylistName, date, time, loyaltyOffered = false }: { service: Service | null; stylistName: string | null; date: string | null; time: string | null; loyaltyOffered?: boolean }) {
   const rows: [string, string][] = [
     ['Prestation', service?.name ?? '—'],
     ['Coiffeuse', stylistName ?? '—'],
@@ -223,12 +227,22 @@ export function BookingSummary({ service, stylistName, date, time }: { service: 
             <dd className="text-right font-semibold first-letter:uppercase">{v}</dd>
           </div>
         ))}
+        {loyaltyOffered && (
+          <div className="flex justify-between gap-3 border-b border-[#e4e4e7] py-3 text-[15px]">
+            <dt className="text-[#52525b]">Carte de fidélité</dt>
+            <dd className="text-right font-semibold text-gold-text">Offert, appliqué au salon</dd>
+          </div>
+        )}
         <div className="flex justify-between gap-3 pt-4 text-lg">
-          <dt>Total</dt>
+          <dt>{loyaltyOffered ? 'Prix normal' : 'Total'}</dt>
           <dd className="font-semibold">{service ? formatPrice(service.price) : '—'}</dd>
         </div>
       </dl>
-      <p className="text-[13px] leading-relaxed text-[#52525b]">Paiement au salon après la prestation (espèces, Wave, Orange Money, Free Money).</p>
+      {loyaltyOffered ? (
+        <p className="text-[13px] leading-relaxed text-[#52525b]">Vous avez 3 tampons : dites-le en arrivant, le salon applique l’offert sur ce rendez-vous. Non cumulable. Si vous annulez, vos 3 tampons sont gardés.</p>
+      ) : (
+        <p className="text-[13px] leading-relaxed text-[#52525b]">Paiement au salon après la prestation (espèces, Wave, Orange Money, Free Money).</p>
+      )}
     </aside>
   )
 }

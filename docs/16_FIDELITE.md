@@ -73,8 +73,66 @@ Troisième annonce du carrousel de l'accueil et de la Boutique (maquette validé
 **À la mise en ligne, l'annonce ne doit être visible que si la carte fonctionne vraiment sur le site.**
 Si la carte n'est pas prête, masquer l'annonce (`visible: false` sur elle dans `shop.ts`) : sinon, c'est une promesse non tenue.
 
-## 8. Prochaines étapes
+## 8. Conception technique (maquettes validées le 31 décembre 2026)
 
-1. Awa valide les règles du § 3.
-2. Maquette dans le canevas : carte dans l'espace client, mention « offert » à la réservation, fiche cliente ERP.
-3. Relecture par le superviseur, développement, tests (qa-testing), mise en ligne avec le site.
+**Décisions d'Awa du 31 décembre 2026, après la relecture du superviseur**
+- **L'offert est appliqué par le salon, jamais en ligne.** À l'inscription, le numéro de téléphone n'est pas vérifié
+  par SMS : quelqu'un qui connaît le numéro d'une cliente fidèle pourrait créer un compte avec et utiliser son
+  resserrage offert. La caisse, elle, voit la cliente. Cela marche aussi pour les clientes qui réservent par
+  téléphone (la clientèle actuelle d'Awa). Le site annonce l'offert (« Offert, appliqué au salon »), sans afficher
+  un total à 0 F.
+- **Commission de la coiffeuse sur le prix normal** : c'est le salon qui offre, pas elle (`price + loyalty_discount`).
+- **La caisse applique l'offert** : elle reçoit `bookings.view` et `bookings.manage` (planning : confirmer, terminer,
+  appliquer ou retirer l'offert). La correction des tampons reste à la propriétaire.
+- **Un offert appliqué est honoré** même si le solde baisse ensuite (correction, expiration) : pas de mauvaise
+  surprise au salon.
+
+**Base de données (migration `2026_12_31_100000_create_loyalty_card`)**
+- `services.loyalty_eligible` (booléen) : vrai pour `resserrage-twist` et `resserrage-micro-twist`. Rien n'est écrit en dur
+  dans le code : Awa pourra rendre une autre prestation éligible plus tard.
+- `bookings.loyalty_discount` (entier, F CFA, 0 par défaut) : montant offert par la carte. Un resserrage offert a
+  `price = 0` et `loyalty_discount = prix du resserrage`. Le chiffre d'affaires reste juste (argent réellement
+  encaissé), et le coût du programme se calcule tout seul (somme des `loyalty_discount` des rendez-vous terminés).
+- Table `loyalty_stamps`, un **registre** où l'on ajoute des lignes sans jamais en modifier :
+  `customer_id` (suppression en cascade avec la fiche), `booking_id`, `kind`
+  (`earned`, `redeemed`, `expired`, `adjust_add`, `adjust_remove`), `delta`, `reason`, `recorded_by`, date.
+  Index unique sur (`booking_id`, `kind`) : un seul tampon et un seul retrait par rendez-vous, même en cas de double clic.
+  Le solde est la somme des `delta`.
+- `customers.loyalty_reward_booking_id` : rendez-vous sur lequel le salon a appliqué l'offert. Noté sur la fiche, que
+  chaque écriture verrouille : une ligne verrouillée se lit toujours à jour, deux postes ne peuvent donc pas offrir deux
+  resserrages avec la même carte (bug trouvé par la QA du 31 décembre 2026, corrigé et testé avec deux connexions).
+- La migration relance la synchronisation des rôles : la permission `loyalty.adjust` arrive en production sans `db:seed`.
+
+**Règles dans le code (un seul service, `App\Services\Loyalty\LoyaltyCard`)**
+- Rendez-vous éligible passé à « terminé », sans offert : ligne `earned` (+1). Le changement de statut se fait dans une
+  transaction qui verrouille le rendez-vous : un double clic sur « Terminé » reçoit un message clair.
+- Expiration : si le dernier tampon gagné a plus de 12 mois, le solde affiché vaut 0 ; au tampon suivant, une ligne
+  `expired` remet d'abord le compteur à zéro. Une correction « +1 » compte comme un tampon gagné pour la date.
+- **Appliquer l'offert** (ERP, planning, permission `bookings.manage`) : rendez-vous en attente ou confirmé, prestation
+  éligible, cliente à 3 tampons, aucun autre offert déjà appliqué. La fiche de la cliente est verrouillée : deux postes
+  ne peuvent pas utiliser la même récompense. « Retirer l'offert » remet le prix normal (erreur de la caisse).
+- Les tampons ne sont retirés (ligne `redeemed`, −3, jamais sous 0) que lorsque le resserrage offert passe à
+  « terminé ». Annulé ou absent : la cliente garde ses tampons. Le resserrage offert ne donne pas de tampon.
+- Correction : permission `loyalty.adjust`, propriétaire seulement. +1 ou −1, motif obligatoire (5 caractères au moins),
+  jamais sous 0, inscrite au journal d'audit (journal « loyalty »).
+- Promotions : elles ne portent que sur les produits. La règle « non cumulable » est donc respectée d'office.
+
+**API**
+- `GET /me/loyalty` : solde, objectif (3), récompense disponible ou déjà appliquée, date d'expiration, historique.
+- `GET /services` expose `loyalty_eligible` ; `GET /me/bookings` expose `loyalty_discount`.
+- ERP : `loyalty` dans `GET /admin/customers` et dans le planning (null pour l'analyste : ni solde, ni motif, ni
+  historique), `POST` et `DELETE /admin/bookings/{référence}/loyalty-reward`,
+  `POST /admin/customers/{id}/loyalty-adjustments` (permission `loyalty.adjust`).
+
+**Tests** : `backend/tests/Feature/LoyaltyCardTest.php`, `LoyaltyCardEdgeCasesTest.php`, `LoyaltyCardConcurrencyTest.php`
+(deux connexions MySQL) et la commission dans `HrContractsTest` ; côté site, `LoyaltyCard.test.tsx`,
+`BookingSummary.test.tsx`, `MesReservationsOffert.test.tsx`, `admin/pages/Fidelite.test.tsx` ; parcours navigateur
+`frontend/e2e/parcours-fidelite.cjs`. Rapport QA : `docs/qa/2026-12-31-carte-fidelite.md`.
+
+## 9. Prochaines étapes
+
+1. ~~Awa valide les règles du § 3~~ (30 décembre 2026).
+2. ~~Maquettes dans le canevas~~ (validées le 31 décembre 2026).
+3. ~~Relecture par le superviseur, décisions d'Awa, développement~~ (31 décembre 2026).
+4. Tests qa-testing, relecture finale du superviseur, mise en ligne avec le site.
+5. Former la caisse : « Carte de fidélité pleine » au planning, bouton « Appliquer l'offert ».

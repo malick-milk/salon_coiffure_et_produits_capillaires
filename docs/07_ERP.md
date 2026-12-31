@@ -17,11 +17,12 @@
 | Commandes | `GET orders`, `GET orders/{ref}` | `orders.view` |
 | | `PATCH orders/{ref}/status`, `POST orders/{ref}/payments` | `orders.manage` |
 | Factures PDF | `GET invoices/{numéro}/pdf` | `invoices.view` |
-| Planning | `GET bookings?from&to`, `PATCH bookings/{ref}/status` | `bookings.view`, `bookings.manage` |
+| Planning | `GET bookings?from&to`, `PATCH bookings/{ref}/status`, `POST/DELETE bookings/{ref}/loyalty-reward` (resserrage offert) | `bookings.view`, `bookings.manage` |
 | Produits | `GET products`, `PATCH products/{id}` | `products.view`, `products.manage` |
 | Stock | `GET products/{id}/movements`, `POST products/{id}/stock-adjustments` | `stock.view`, `stock.adjust` |
 | Fabrication | `GET production-batches`, `POST production-batches` | `stock.view`, `production.manage` |
 | Clients | `GET customers` | `customers.view` |
+| Carte de fidélité | `POST customers/{id}/loyalty-adjustments` (correction ±1, motif) | `loyalty.adjust` (propriétaire) |
 | Équipe | `GET/POST users`, `PATCH users/{id}`, `GET roles` | `users.manage` |
 | Journal d'audit | `GET audit` | `audit.view` |
 
@@ -33,7 +34,7 @@ Côté client : `GET /api/v1/me/orders/{ref}/invoice` télécharge la facture de
 |---|---|
 | `super_admin` (propriétaire) | Tout, y compris le chiffre d'affaires, l'équipe et l'audit |
 | `manager` | Tout sauf l'analytique financière, l'équipe, les rôles et l'audit |
-| `cashier` | Commandes (traiter, encaisser), clients, factures ; **pas** les montants du tableau de bord ni le stock |
+| `cashier` | Commandes (traiter, encaisser), planning (confirmer, terminer, appliquer le resserrage offert, depuis le 31/12/2026), clients, factures ; **pas** les montants du tableau de bord ni le stock |
 | `stock_keeper` | Produits, stock, pertes, fabrication |
 | `stylist` | Consulter le planning |
 | `customer` | Aucune permission ERP |
@@ -452,7 +453,7 @@ Deux demandes de la propriétaire, maquettes validées le 28 décembre 2026 (can
 
 **Côté serveur.** `GET /api/v1/admin/counters` renvoie `{ orders_to_process, bookings_to_confirm }`.
 - **Une seule définition.** « À traiter » est écrit une seule fois, dans un *scope* Eloquent : `Order::toProcess()` (reçue, confirmée, en préparation) et `Booking::toConfirm()` (en attente, pas encore passé). Le tableau de bord et la pastille appellent le même scope, donc ils ne peuvent pas se contredire. Si la règle change, on la modifie à un seul endroit.
-- **Une permission par compteur.** La route accepte `orders.view` OU `bookings.view`, puis le contrôleur vérifie chaque compteur avec `can()`. Une coiffeuse ne reçoit que les rendez-vous, une caissière que les commandes. Une clé absente veut dire « pas pour vous », et non 0.
+- **Une permission par compteur.** La route accepte `orders.view` OU `bookings.view`, puis le contrôleur vérifie chaque compteur avec `can()`. Une coiffeuse ne reçoit que les rendez-vous ; la caissière reçoit les deux depuis qu'elle gère le planning (31/12/2026). Une clé absente veut dire « pas pour vous », et non 0.
 - **Uniquement des nombres.** Ni nom ni téléphone : le rôle analyste peut les voir sans enfreindre la loi 2008-12.
 - **Coût.** Deux `COUNT(*)` qui s'appuient sur les index `(status, placed_at)` et `(status, starts_at)`.
 

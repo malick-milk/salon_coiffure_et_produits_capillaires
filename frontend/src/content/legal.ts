@@ -128,7 +128,7 @@ export const legalPages: LegalPage[] = [
   {
     slug: 'confidentialite',
     title: 'Politique de confidentialité',
-    updated: '28 novembre 2026',
+    updated: '31 décembre 2026',
     intro: 'Nous ne demandons que ce qui sert à traiter vos commandes et vos rendez-vous. Nous ne vendons jamais vos données.',
     sections: [
       {
@@ -141,6 +141,7 @@ export const legalPages: LegalPage[] = [
           '• Prénom, nom, téléphone, e-mail : pour confirmer vos commandes et rendez-vous et vous prévenir (SMS, e-mail).',
           '• Adresse de livraison : uniquement pour vous livrer.',
           '• Historique de commandes et de rendez-vous : pour votre espace client, vos factures et les rappels de resserrage.',
+          '• Carte de fidélité : vos tampons (date, resserrage concerné) et les corrections faites par le salon, avec leur motif. Elle sert seulement à vous offrir votre 4e resserrage. L’analyse des chiffres du salon n’en utilise que des totaux, sans votre nom.',
           '• Votre avis : publié seulement si vous avez coché la case, sous votre prénom et l’initiale de votre nom.',
           '• Nouveautés et offres par e-mail : seulement si vous avez coché la case prévue (facultative, jamais cochée d’avance), à l’inscription, à la commande, à la réservation ou au salon. 2 e-mails par mois au plus. Nous gardons la preuve de votre accord (date, endroit, texte accepté).',
           '• Mot de passe : enregistré chiffré ; personne au salon ne peut le lire.',
@@ -159,6 +160,7 @@ export const legalPages: LegalPage[] = [
         title: 'Combien de temps',
         paragraphs: [
           '• Compte client : tant qu’il est utilisé ; sur simple demande, nous le supprimons.',
+          '• Carte de fidélité : les tampons expirent 12 mois après le dernier ; leur historique est supprimé avec votre fiche cliente.',
           '• Commandes et factures : [À COMPLÉTER : durée légale de conservation des pièces comptables, ex. 10 ans].',
           '• Rapports d’erreurs techniques : 90 jours, sans données personnelles (e-mails et téléphones masqués).',
           '• Preuve de votre accord aux offres : tant que vous les recevez, puis [À COMPLÉTER : durée après le retrait, ex. 3 ans].',

@@ -118,7 +118,7 @@ return [
         'fulfillment_method' => 'le mode de réception', 'delivery_zone_id' => 'la zone de livraison',
         'shipping_address.city' => 'la ville', 'shipping_address.address_line' => 'l’adresse',
         'dataset' => 'le jeu de données', 'compare_at_price' => 'le prix barré', 'price' => 'le prix', 'quantity' => 'la quantité',
-        'reason' => 'le motif', 'low_stock_threshold' => 'le seuil d’alerte',
+        'reason' => 'le motif', 'delta' => 'la correction', 'low_stock_threshold' => 'le seuil d’alerte',
         // ERP : fabrication, stock, encaissement, équipe, filtres
         'product_id' => 'le produit', 'batch_number' => 'le numéro de lot', 'quantity_produced' => 'la quantité fabriquée',
         'produced_on' => 'la date de fabrication', 'expires_on' => 'la date de péremption', 'costs' => 'les coûts du lot',

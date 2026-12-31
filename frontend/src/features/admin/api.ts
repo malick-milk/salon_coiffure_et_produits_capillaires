@@ -51,6 +51,10 @@ export const useAdminCustomers = (filters: { search?: string; type?: string; pag
 /** Accord aux offres donné AU SALON : noté avec le nom de la personne de la caisse */
 export const useRecordMarketingConsent = () => useAdminMutation((customerId: number) => http.post(`${A}/customers/${customerId}/marketing-consent`), [['admin', 'customers']])
 
+// Carte de fidélité (31 décembre 2026) : correction par la propriétaire (+1 / −1, motif obligatoire)
+export const useAdjustLoyalty = () =>
+  useAdminMutation((v: { customerId: number; delta: 1 | -1; reason: string }) => http.post(`${A}/customers/${v.customerId}/loyalty-adjustments`, { delta: v.delta, reason: v.reason }), [['admin', 'customers'], ['admin', 'bookings']])
+
 export const useStaff = () => useQuery({ queryKey: ['admin', 'users'], queryFn: () => get<StaffUser[]>(`${A}/users`) })
 export const useRoles = () => useQuery({ queryKey: ['admin', 'roles'], queryFn: () => get<RoleWithPermissions[]>(`${A}/roles`), staleTime: 10 * 60_000 })
 
@@ -81,6 +85,16 @@ export const useChangeBookingStatus = () =>
   useAdminMutation(
     (v: { reference: string; status: BookingStatus; reason?: string }) => http.patch(`${A}/bookings/${encodeURIComponent(v.reference)}/status`, { status: v.status, reason: v.reason }),
     [['admin', 'bookings'], ['admin', 'dashboard']],
+  )
+
+/** Resserrage offert par la carte de fidélité : appliqué (ou retiré) par la caisse sur un rendez-vous */
+export const useLoyaltyReward = () =>
+  useAdminMutation(
+    (v: { reference: string; apply: boolean }) => {
+      const url = `${A}/bookings/${encodeURIComponent(v.reference)}/loyalty-reward`
+      return v.apply ? http.post(url) : http.delete(url)
+    },
+    [['admin', 'bookings'], ['admin', 'customers']],
   )
 
 export const useUpdateProduct = () =>
