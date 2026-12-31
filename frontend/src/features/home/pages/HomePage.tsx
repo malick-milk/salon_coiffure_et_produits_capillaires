@@ -45,7 +45,7 @@ export function HomePage() {
 
   return (
     <>
-      <Seo title="Salon de coiffure et soins capillaires" description="Soins capillaires Dabo Hair fabriqués par nos soins et réservation en ligne au salon, à Dakar." />
+      <Seo title="Salon de coiffure et soins capillaires" description="Soins capillaires Dabo Hair fabriqués à Dakar, et réservation en ligne au salon." />
       {/* Fiche « commerce local » lue par Google : adresse, téléphone, horaires (aide à apparaître dans les recherches « salon Dakar ») */}
       <script type="application/ld+json">{JSON.stringify({
         '@context': 'https://schema.org', '@type': 'HairSalon', name: salon.name, telephone: salon.phoneE164,

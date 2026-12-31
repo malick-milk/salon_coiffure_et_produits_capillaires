@@ -52,3 +52,12 @@ describe('Prestations : « Réserver » ouvre directement le choix de la coiffeu
     expect(screen.getByRole('complementary', { name: 'Récapitulatif' })).toHaveTextContent('Resserrage twist simple')
   })
 })
+
+describe('Description Google de l’accueil (31 décembre 2026)', () => {
+  it('ne dit plus « fabriqués par nos soins » (double sens du mot « soins »)', async () => {
+    renderAt('/')
+    await screen.findByRole('link', { name: 'Réserver : Twist simple' })
+    const meta = document.querySelector('meta[name="description"]')
+    expect(meta).toHaveAttribute('content', 'Soins capillaires Dabo Hair fabriqués à Dakar, et réservation en ligne au salon.')
+  })
+})
