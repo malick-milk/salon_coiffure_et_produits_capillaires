@@ -78,7 +78,7 @@ export function AdCarousel({ ads: allAds, lead = null, label = 'Offres du moment
       aria-roledescription="carrousel"
       aria-label={label}
       data-paused={!playing}
-      className="px-4 pt-4 pb-14 sm:px-6 sm:pt-10"
+      className="px-3 pt-3 pb-14 sm:px-6 sm:pt-10"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocusInside(true)}
@@ -92,7 +92,9 @@ export function AdCarousel({ ads: allAds, lead = null, label = 'Offres du moment
         go(end < start ? current + 1 : current - 1) // glisser vers la gauche = suivante
       }}
     >
-      <div className="mx-auto flex max-w-7xl flex-col gap-6">
+      {/* Hero ENCADRÉ (maquette « Hero A » validée le 31 décembre 2026) : un cadre arrondi de 1 152 px au plus,
+          avec de l'espace de chaque côté, au lieu d'occuper toute la largeur */}
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 rounded-[22px] border border-ink-line bg-[#161616] p-3.5 pb-2.5 sm:rounded-[28px] sm:p-8 lg:px-12 lg:pt-11 lg:pb-6">
         {/* Toutes empilées dans la même case de grille : hauteur stable, fondu par l'opacité */}
         <div className="grid">
           {slides.map((s, i) => {
@@ -161,7 +163,7 @@ function AdSlide({ ad, first, headingLevel }: { ad: Ad; first: boolean; headingL
   const Heading = headingLevel ?? (first ? 'h1' : 'h2') // un seul titre principal par page
   const anchor = ad.primary.to.startsWith('#')
   return (
-    <div className="flex flex-col-reverse gap-4 sm:gap-6 lg:grid lg:grid-cols-[5fr_7fr] lg:items-stretch lg:gap-12">
+    <div className="flex flex-col-reverse gap-4 sm:gap-6 lg:grid lg:grid-cols-2 lg:items-center lg:gap-12">
       <div className="flex flex-col justify-center gap-3.5 sm:gap-5">
         <span className="self-start rounded-full border border-gold px-3.5 py-1.5 text-xs font-semibold tracking-[0.12em] text-gold uppercase">{ad.eyebrow}</span>
         <Heading className="font-display text-[30px] leading-[1.08] font-semibold sm:text-5xl xl:text-[54px]">{ad.title}</Heading>
@@ -213,11 +215,12 @@ function AdSlide({ ad, first, headingLevel }: { ad: Ad; first: boolean; headingL
       <div className="relative overflow-hidden rounded-[26px] border border-[#2b2516]">
         {/* La 1re photo est la plus visible de la page : chargée en priorité.
             width/height réservent la place avant le chargement : la page ne « saute » pas. */}
+        {/* Photo au format 4/3 sur téléphone (le titre reste visible sans défiler), 440 px de haut sur ordinateur */}
         <picture>
           <source media="(max-width: 1023px)" srcSet={ad.imageTall} width={1200} height={1600} />
           <img src={ad.imageWide} alt={ad.imageAlt} width={1600} height={1200} fetchPriority={first ? 'high' : 'auto'}
-            className={cn('slide-photo aspect-[4/5] w-full object-cover sm:max-h-[460px] object-[center_64%] sm:aspect-[4/3] lg:aspect-auto lg:h-full lg:max-h-[600px] lg:object-[55%_58%]',
-              ad.promo ? 'max-h-[280px]' : 'max-h-[330px]')} />
+            className={cn('slide-photo aspect-[4/3] w-full object-cover sm:max-h-[460px] object-[center_64%] lg:aspect-auto lg:h-[440px] lg:max-h-none lg:object-[55%_58%]',
+              ad.promo && 'max-h-[260px]')} />
         </picture>
         {ad.badge && <span className="absolute bottom-4 left-4 rounded-[10px] bg-ink/85 px-3 py-2 text-[13px]">{ad.badge}</span>}
       </div>

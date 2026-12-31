@@ -1,9 +1,12 @@
-import { Bell, CalendarDays, House, LayoutDashboard, Search, ShoppingBag, Store, User } from 'lucide-react'
+import { Bell, CalendarDays, Clock, House, LayoutDashboard, Mail, MapPin, Phone, Search, ShoppingBag, Store, User } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router'
 import { Logo } from '@/components/common/Logo'
+import { Button } from '@/components/ui/button'
+import { hoursSummary, salon, salonContact, salonMapsUrl } from '@/content/salon'
 import { useMyNotifications } from '@/features/account/hooks'
 import { useMe } from '@/features/auth/hooks'
+import { useBusinessHours } from '@/features/booking/hooks'
 import { isStaff } from '@/features/auth/permissions'
 import { useCart, useCartCount } from '@/features/cart/store'
 import { cn } from '@/lib/utils'
@@ -113,29 +116,65 @@ export function PublicLayout() {
   )
 }
 
+/**
+ * Pied de page (maquette validée le 31 décembre 2026) : bandeau de contact, colonnes de liens, « Nous trouver »,
+ * moyens de paiement, informations légales. Même largeur encadrée que le hero (1 152 px au plus).
+ */
 function Footer() {
+  const hours = hoursSummary(useBusinessHours().data)
   return (
-    <footer className="border-t border-ink-line px-4 pt-14 pb-28 sm:px-6 md:pb-8">
-      <div className="mx-auto flex max-w-7xl flex-col gap-10">
-        <div className="grid gap-8 text-[15px] sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col gap-3">
-            <Logo />
+    <footer className="border-t border-ink-line px-4 pt-12 pb-28 sm:px-6 md:pb-8">
+      <div className="mx-auto flex max-w-6xl flex-col gap-9 text-[15px]">
+        <section aria-labelledby="footer-question" className="flex flex-wrap items-center justify-between gap-5 rounded-3xl border border-ink-line bg-[#161616] p-5 sm:p-7">
+          <div className="flex max-w-xl flex-col gap-1">
+            <h2 id="footer-question" className="font-display text-2xl font-semibold text-ivory">Une question avant de réserver ?</h2>
+            <p className="text-muted">Awa vous répond par téléphone ou WhatsApp{hours ? `, ${hours.charAt(0).toLowerCase()}${hours.slice(1)}` : ', aux horaires du salon'}.</p>
+          </div>
+          <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row">
+            <Button asChild><Link to="/reserver">Réserver une prestation</Link></Button>
+            <Button asChild variant="outline"><a href={salonContact.whatsappHref} target="_blank" rel="noopener noreferrer">Écrire sur WhatsApp<span className="sr-only"> (nouvel onglet)</span></a></Button>
+          </div>
+        </section>
+
+        <div className="grid grid-cols-2 gap-x-5 gap-y-8 lg:grid-cols-[1.3fr_1fr_1fr_1.4fr] lg:gap-8">
+          <div className="col-span-2 flex flex-col gap-3 lg:col-span-1">
+            <Logo className="self-start" />
             {/* La devise de Dabo Hair, comme sur les étiquettes des produits (25 novembre 2026) */}
             <p className="flex flex-col gap-0.5">
               <span className="font-display text-xl text-ivory">Vos cheveux à l’état pur</span>
               <span lang="en" className="text-sm text-muted italic">Your hair in the pure state.</span>
             </p>
+            <p className="max-w-72 leading-relaxed text-muted">Salon de twists sur cheveux naturels et soins capillaires fabriqués à Dakar.</p>
           </div>
-          <FooterNav title="Boutique" links={[['Tous les produits', '/boutique'], ['Sérums', '/boutique?category=serums'], ['Hydratants et crèmes', '/boutique?category=hydratants-et-cremes'], ['Soins traitants', '/boutique?category=soins-traitants']]} />
-          <FooterNav title="Salon" links={[['Prestations', '/#prestations'], ['Réserver', '/reserver'], ['Horaires', '/#salon']]} />
-          <FooterNav title="Aide" links={[['Panier', '/panier'], ['Contact', '/#salon']]} />
+          <FooterNav title="Boutique" links={[['Tous les produits', '/boutique'], ['Gammes', '/gammes'], ['Sérums', '/boutique?category=serums'], ['Hydratants et crèmes', '/boutique?category=hydratants-et-cremes'], ['Soins traitants', '/boutique?category=soins-traitants']]} />
+          <FooterNav title="Salon" links={[['Prestations', '/#prestations'], ['Réserver', '/reserver'], ['Carte de fidélité', '/compte'], ['Mon compte', '/compte/profil']]} />
+          <div className="col-span-2 flex flex-col gap-3 lg:col-span-1">
+            <h2 className="text-[13px] font-semibold tracking-[0.14em] text-gold uppercase">Nous trouver</h2>
+            {/* Chaque ligne est entièrement cliquable, icône comprise : cible d'au moins 44 px au doigt (QA du 31/12/2026) */}
+            <address className="flex flex-col not-italic">
+              <a href={salonMapsUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-2.5 py-1 hover:text-gold"><MapPin className="size-[18px] shrink-0 text-gold" aria-hidden="true" /><span>{salon.address}, {salon.city}<span className="sr-only"> (Google Maps, nouvel onglet)</span></span></a>
+              <p className="flex min-h-11 flex-wrap items-center gap-x-2.5"><a href={`tel:${salon.phoneE164}`} className="flex min-h-11 items-center gap-2.5 hover:text-gold"><Phone className="size-[18px] shrink-0 text-gold" aria-hidden="true" />{salon.phoneDisplay}</a><span className="text-muted">appel ou WhatsApp</span></p>
+              {hours
+                ? <p className="flex min-h-11 items-center gap-2.5"><Clock className="size-[18px] shrink-0 text-gold" aria-hidden="true" />{hours}</p>
+                : <Link to="/#salon" className="flex min-h-11 items-center gap-2.5 hover:text-gold"><Clock className="size-[18px] shrink-0 text-gold" aria-hidden="true" />Voir les horaires du salon</Link>}
+              <a href={`mailto:${salonContact.email}`} className="flex min-h-11 items-center gap-2.5 break-all hover:text-gold"><Mail className="size-[18px] shrink-0 text-gold" aria-hidden="true" />{salonContact.email}</a>
+            </address>
+          </div>
         </div>
-        <div className="flex flex-wrap justify-between gap-4 border-t border-ink-line pt-6 text-[13px] text-[#a3a3a3]">
-          <span>© {new Date().getFullYear()} Dabo Hair</span>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <p className="mr-1 text-[13px] text-[#a3a3a3]">Paiement à la livraison ou au salon :</p>
+          <ul aria-label="Moyens de paiement" className="flex flex-wrap gap-2">
+            {salonContact.payments.map((m) => <li key={m} className="rounded-full border border-ink-edge px-3 py-1.5 text-[13px] text-[#e6e1d6]">{m}</li>)}
+          </ul>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-ink-line pt-6 text-[13px] text-[#a3a3a3]">
+          <span>© {new Date().getFullYear()} Dabo Hair · Fabriqué à Dakar</span>
           <nav aria-label="Informations légales" className="flex flex-wrap gap-x-4">
-            <Link to="/mentions-legales" className="py-1.5 hover:text-gold">Mentions légales</Link>
-            <Link to="/confidentialite" className="py-1.5 hover:text-gold">Confidentialité</Link>
-            <Link to="/conditions-de-vente" className="py-1.5 hover:text-gold">Conditions de vente</Link>
+            <Link to="/mentions-legales" className="inline-flex min-h-11 items-center hover:text-gold">Mentions légales</Link>
+            <Link to="/confidentialite" className="inline-flex min-h-11 items-center hover:text-gold">Confidentialité</Link>
+            <Link to="/conditions-de-vente" className="inline-flex min-h-11 items-center hover:text-gold">Conditions de vente</Link>
           </nav>
         </div>
       </div>
@@ -145,10 +184,10 @@ function Footer() {
 
 function FooterNav({ title, links }: { title: string; links: [string, string][] }) {
   return (
-    <nav aria-label={title} className="flex flex-col items-start gap-1">
-      <p className="text-[13px] font-semibold tracking-[0.14em] text-gold uppercase">{title}</p>
+    <nav aria-label={title} className="flex flex-col items-start">
+      <h2 className="mb-1 text-[13px] font-semibold tracking-[0.14em] text-gold uppercase">{title}</h2>
       {links.map(([label, to]) => (
-        <Link key={to} to={to} className="py-1.5 hover:text-gold">
+        <Link key={to} to={to} className="inline-flex min-h-11 items-center hover:text-gold">
           {label}
         </Link>
       ))}

@@ -62,7 +62,7 @@ export const legalPages: LegalPage[] = [
   {
     slug: 'conditions-de-vente',
     title: 'Conditions de vente',
-    updated: '25 novembre 2026',
+    updated: '31 décembre 2026',
     intro: 'Ce qui s’applique quand vous commandez nos soins ou réservez une prestation au salon. Nous avons voulu les écrire simplement.',
     sections: [
       {
@@ -114,7 +114,7 @@ export const legalPages: LegalPage[] = [
       },
       {
         title: '7. Bon usage des soins',
-        paragraphs: ['Nos soins sont fabriqués par nos soins à Dakar. Suivez les conseils d’utilisation de chaque fiche. En cas de réaction (rougeur, démangeaison), arrêtez l’utilisation et contactez-nous.'],
+        paragraphs: ['Nos soins capillaires sont fabriqués par nous, à Dakar. Suivez les conseils d’utilisation de chaque fiche. En cas de réaction (rougeur, démangeaison), arrêtez l’utilisation et contactez-nous.'],
       },
       {
         title: '8. Une question, un désaccord',

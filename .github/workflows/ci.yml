@@ -222,6 +222,8 @@ jobs:
         run: (cd backend && php artisan migrate:fresh --seed --force) && node frontend/e2e/parcours-bannieres-boutique.cjs captures
       - name: Parcours carte de fidélité (corrections, carte pleine, récapitulatif)
         run: (cd backend && php artisan migrate:fresh --seed --force) && node frontend/e2e/parcours-fidelite.cjs captures
+      - name: Hero encadré et pied de page (44 px, focus, débordement)
+        run: (cd backend && php artisan migrate:fresh --seed --force) && node frontend/e2e/parcours-pied-de-page.cjs captures
       - name: Concurrence et charge (base remise à zéro)
         run: (cd backend && php artisan migrate:fresh --seed --force) && node backend/tests/charge/concurrence.mjs
       - name: Concurrence de l'accord aux offres (base remise à zéro)

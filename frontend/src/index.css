@@ -79,6 +79,13 @@
   html {
     color-scheme: dark;
   }
+  /* Téléphone : au clavier, le lien qui reçoit le focus ne doit pas passer sous la barre d'onglets du bas
+     (environ 70 px de haut). Le haut n'est pas touché : les ancres ont déjà scroll-mt-24 (QA du 31/12/2026). */
+  @media (max-width: 767px) {
+    html {
+      scroll-padding-bottom: 6rem;
+    }
+  }
   body {
     @apply bg-ink font-sans text-ivory antialiased;
   }
