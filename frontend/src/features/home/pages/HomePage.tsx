@@ -133,7 +133,8 @@ export function HomePage() {
                         <span className="inline-flex items-center gap-1.5"><Clock className="size-4" aria-hidden="true" />{formatDuration(s.duration_minutes)}</span>
                         <strong className="text-ink">{formatPrice(s.price)}</strong>
                       </p>
-                      <Button asChild variant="dark"><Link to="/reserver">Réserver</Link></Button>
+                      {/* La prestation est transmise : la réservation s'ouvre directement sur le choix de la coiffeuse (31/12/2026) */}
+                      <Button asChild variant="dark"><Link to={`/reserver?prestation=${encodeURIComponent(s.slug)}`} aria-label={`Réserver : ${s.name}`}>Réserver</Link></Button>
                     </article>
                   ))}
             </div>
