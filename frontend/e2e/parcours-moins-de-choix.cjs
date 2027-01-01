@@ -88,7 +88,7 @@ const cartNames = async (page) => (await page.getByRole('list', { name: 'Article
   await again.click()
   await client.waitForURL('**/panier')
   const notice = await text(client.getByRole('status').filter({ hasText: 'est dans le panier' }))
-  log(/Votre commande CMD-2026-\d{6} est dans le panier, aux prix du jour/.test(notice) && (await cartNames(client)).length > 0, 'Racheter : la commande est dans le panier, aux prix du jour')
+  log(/Votre commande CMD-\d{4}-\d{6} est dans le panier, aux prix du jour/.test(notice) && (await cartNames(client)).length > 0, 'Racheter : la commande est dans le panier, aux prix du jour')
 
   // 5. Pages légales
   await client.goto(BASE + '/')

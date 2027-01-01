@@ -43,8 +43,11 @@ class BookingApiTest extends TestCase
 
     public function test_un_invite_reserve_et_recoit_une_reference_le_coiffeur_est_affecte(): void
     {
-        $this->postJson('/api/v1/bookings', $this->payload())->assertCreated()
-            ->assertJsonPath('data.reference', 'RDV-2026-000011')
+        $response = $this->postJson('/api/v1/bookings', $this->payload())->assertCreated();
+        // Horloge figée en 2026, mais le compteur de démonstration est créé pour l'année RÉELLE du lancement des tests :
+        // le numéro dépend donc du jour où l'on teste. On vérifie le format et l'année (cassait le 1er janvier 2027).
+        $this->assertMatchesRegularExpression('/^RDV-2026-\d{6}$/', $response->json('data.reference'));
+        $response
             ->assertJsonPath('data.status', 'pending')
             ->assertJsonPath('data.stylist_name', 'Fatou') // seule Fatou fait les nattes collées
             ->assertJsonPath('data.starts_at', '2026-11-09T14:00:00')

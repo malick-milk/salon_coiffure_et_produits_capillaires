@@ -39,7 +39,7 @@ class OrderApiTest extends TestCase
             [['product_id' => $this->id('DAB-SAP-030'), 'quantity' => 2, 'price' => 1], ['product_id' => $this->id('DAB-SPH-250'), 'quantity' => 1]],
             ['fulfillment_method' => 'delivery', 'delivery_zone_id' => 1, 'shipping_address' => ['city' => 'Dakar', 'district' => 'Plateau', 'address_line' => 'Rue 10', 'landmark' => 'Pharmacie']],
         ))->assertCreated()
-            ->assertJsonPath('data.reference', 'CMD-2026-000010')
+            ->assertJsonPath('data.reference', 'CMD-'.now()->year.'-000010') // numérotation par année civile
             ->assertJsonPath('data.subtotal', 11000)
             ->assertJsonPath('data.shipping_fee', 1000)
             ->assertJsonPath('data.total', 12000)

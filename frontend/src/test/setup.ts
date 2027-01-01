@@ -24,3 +24,13 @@ for (const name of ['localStorage', 'sessionStorage'] as const) {
     Object.defineProperty(globalThis, name, { value: new MemoryStorage(), configurable: true, writable: true })
   }
 }
+
+// jsdom ne connaît pas PointerEvent : version minimale avec le type de pointeur (souris, doigt, stylet),
+// pour tester les comportements qui distinguent la souris du toucher (carrousel, 1er janvier 2027)
+if (typeof window !== 'undefined' && !('PointerEvent' in window)) {
+  class PointerEventPolyfill extends MouseEvent {
+    pointerType: string
+    constructor(type: string, init: PointerEventInit = {}) { super(type, init); this.pointerType = init.pointerType ?? '' }
+  }
+  Object.assign(window, { PointerEvent: PointerEventPolyfill })
+}

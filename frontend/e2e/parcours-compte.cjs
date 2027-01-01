@@ -6,6 +6,7 @@
 const { chromium } = require('playwright')
 const SHOTS = process.argv[2]
 const BASE = 'http://localhost:5173'
+const YEAR = new Date().getFullYear() // les références repartent à chaque année (RDV-2027-…) : jamais d'année en dur (1er janvier 2027)
 // Chaque échec est compté : le script se termine en erreur (code 1), ce que l'intégration continue détecte
 let failures = 0
 const log = (ok, msg) => { if (!ok) failures++; console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`) }
@@ -110,8 +111,8 @@ const log = (ok, msg) => { if (!ok) failures++; console.log(`${ok ? 'OK  ' : 'FA
   await page.screenshot({ path: `${SHOTS}/13-commande.png`, fullPage: true })
   await page.getByRole('button', { name: 'Confirmer la commande' }).click()
   await page.getByText('Commande enregistrée').waitFor()
-  const ref = (await page.getByText(/CMD-2026-\d{6}/).textContent()).trim()
-  log(ref === 'CMD-2026-000010', `Commande enregistrée : ${ref}`)
+  const ref = (await page.getByText(/CMD-\d{4}-\d{6}/).textContent()).trim()
+  log(ref === `CMD-${YEAR}-000010`, `Commande enregistrée : ${ref}`)
   log((await page.getByRole('link', { name: /Panier, 0 article/ }).count()) === 1, 'Panier vidé après la commande')
   await page.getByRole('link', { name: 'Suivre ma commande' }).click()
   await page.getByRole('heading', { name: ref }).waitFor()
@@ -149,7 +150,7 @@ const log = (ok, msg) => { if (!ok) failures++; console.log(`${ok ? 'OK  ' : 'FA
   log(await page.getByRole('button', { name: 'Indisponible' }).isDisabled(), 'Stock mis à jour : le sérum 30 ml est maintenant en rupture')
 
   // 10. Protection IDOR : Mariama ne peut pas voir la commande de l'invité
-  await page.goto(BASE + '/connexion?redirect=/compte/commandes/CMD-2026-000011')
+  await page.goto(BASE + `/connexion?redirect=/compte/commandes/CMD-${YEAR}-000011`)
   await page.getByLabel('E-mail ou téléphone').fill('mariama@client.test')
   await page.getByLabel('Mot de passe', { exact: true }).fill('demo-dabo-2026')
   await page.getByRole('button', { name: 'Se connecter' }).click()
@@ -223,7 +224,7 @@ const log = (ok, msg) => { if (!ok) failures++; console.log(`${ok ? 'OK  ' : 'FA
   await page.getByLabel('E-mail ou téléphone').fill('mariama@client.test')
   await page.getByLabel('Mot de passe', { exact: true }).fill('demo-dabo-2026')
   await page.getByRole('button', { name: 'Se connecter' }).click()
-  await page.getByText(/RDV-2026-\d{6}/).first().waitFor()
+  await page.getByText(/RDV-\d{4}-\d{6}/).first().waitFor()
   // Mariama met un produit dans son panier (bug du 20 novembre 2026 : il réapparaissait chez la gérante)
   await page.goto(BASE + '/produits/spray-hydratant-250-ml')
   await page.getByRole('button', { name: 'Ajouter au panier' }).click()
@@ -243,7 +244,7 @@ const log = (ok, msg) => { if (!ok) failures++; console.log(`${ok ? 'OK  ' : 'FA
   await page.goto(BASE + '/compte/reservations')
   await page.getByRole('heading', { name: 'Mes réservations' }).waitFor()
   await page.waitForTimeout(1000)
-  log(await page.getByText(/RDV-2026-\d{6}/).count() === 0, 'Gérante : aucune réservation de la cliente précédente à l’écran')
+  log(await page.getByText(/RDV-\d{4}-\d{6}/).count() === 0, 'Gérante : aucune réservation de la cliente précédente à l’écran')
   await page.getByRole('button', { name: 'Se déconnecter' }).first().click()
   await page.waitForURL(BASE + '/')
 

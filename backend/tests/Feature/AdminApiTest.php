@@ -99,9 +99,10 @@ class AdminApiTest extends TestCase
         $this->actingAs($this->admin);
         $this->postJson('/api/v1/admin/orders/CMD-2026-000102/payments', ['method' => 'wave', 'provider_reference' => 'WAVE-123'])->assertOk()
             ->assertJsonPath('data.payment_status', 'paid')
-            ->assertJsonPath('data.invoice_number', 'FAC-2026-000001')
+            // Numérotation par année civile : jamais d'année en dur (le test cassait le 1er janvier 2027)
+            ->assertJsonPath('data.invoice_number', 'FAC-'.now()->year.'-000001')
             ->assertJsonPath('data.payments.0.amount', 6000); // montant pris dans la COMMANDE
-        $this->postJson('/api/v1/admin/orders/CMD-2026-000009/payments', ['method' => 'cash'])->assertJsonPath('data.invoice_number', 'FAC-2026-000002');
+        $this->postJson('/api/v1/admin/orders/CMD-2026-000009/payments', ['method' => 'cash'])->assertJsonPath('data.invoice_number', 'FAC-'.now()->year.'-000002');
 
         $this->postJson('/api/v1/admin/orders/CMD-2026-000102/payments', ['method' => 'cash'])->assertUnprocessable(); // déjà payée
         $this->patchJson('/api/v1/admin/orders/CMD-2026-000009/status', ['status' => 'cancelled', 'reason' => 'x'])
@@ -112,10 +113,11 @@ class AdminApiTest extends TestCase
     {
         $this->actingAs($this->admin)->postJson('/api/v1/admin/orders/CMD-2026-000102/payments', ['method' => 'cash'])->assertOk();
 
-        $pdf = $this->get('/api/v1/admin/invoices/FAC-2026-000001/pdf')->assertOk()->assertHeader('content-type', 'application/pdf');
+        $number = 'FAC-'.now()->year.'-000001'; // numérotation par année civile
+        $pdf = $this->get("/api/v1/admin/invoices/{$number}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->assertStringStartsWith('%PDF', $pdf->getContent()); // signature d'un vrai fichier PDF
         // Devise sur la facture (27 novembre 2026) : sous le nom, puis en remerciement en bas
-        $invoice = Invoice::where('number', 'FAC-2026-000001')->firstOrFail();
+        $invoice = Invoice::where('number', $number)->firstOrFail();
         $html = view('pdf.invoice', ['invoice' => $invoice, 'order' => $invoice->order()->with(['items', 'payments', 'deliveryZone', 'pickupPoint'])->firstOrFail()])->render();
         $this->assertStringContainsString('Vos cheveux à l’état pur · <i>Your hair in the pure state.</i>', $html);
         $this->assertStringContainsString('Merci de votre confiance. Vos cheveux à l’état pur.', $html);

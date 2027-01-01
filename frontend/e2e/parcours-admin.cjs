@@ -74,7 +74,7 @@ async function login(page, email, password) {
   await page.getByLabel('Référence de transaction (facultatif)').fill('WAVE-TEST-001')
   await page.getByRole('button', { name: /Encaisser/ }).click()
   await page.getByText('Paiement enregistré, facture émise.').waitFor()
-  const invoice = page.getByRole('link', { name: /Facture FAC-2026-\d{6} \(PDF\)/ })
+  const invoice = page.getByRole('link', { name: /Facture FAC-\d{4}-\d{6} \(PDF\)/ })
   await invoice.waitFor()
   log(true, `Paiement Wave enregistré, ${await invoice.textContent()}`)
   const pdf = await page.request.get(BASE + (await invoice.getAttribute('href')), { headers: { Referer: BASE + '/admin' } })

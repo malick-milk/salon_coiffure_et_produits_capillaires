@@ -64,6 +64,9 @@ export function AdCarousel({ ads: allAds, lead = null, label = 'Offres du moment
   const reduced = usePrefersReducedMotion()
   const hidden = usePageHidden()
   const touchX = useRef<number | null>(null)
+  // Instant du dernier appui (doigt ou clic) dans le carrousel : un focus qui suit un appui n'est pas
+  // une navigation au clavier, il ne doit pas figer le défilement (bug du 1er janvier 2027)
+  const lastPress = useRef(0)
 
   // Une publicité disparue (date passée, offre épuisée) : on revient dans les limites
   useEffect(() => { if (index >= count && count > 0) setIndex(0) }, [index, count])
@@ -79,9 +82,13 @@ export function AdCarousel({ ads: allAds, lead = null, label = 'Offres du moment
       aria-label={label}
       data-paused={!playing}
       className="px-3 pt-3 pb-14 sm:px-6 sm:pt-10"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocus={() => setFocusInside(true)}
+      // Pause au survol : seulement avec une vraie souris. Sur téléphone, un toucher envoie un « mouseenter »
+      // d'imitation mais jamais de « mouseleave » : le carrousel restait figé pour toujours (bug du 1er janvier 2027)
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovered(true) }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHovered(false) }}
+      onPointerDown={() => { lastPress.current = Date.now() }}
+      // Pause quand on y navigue au CLAVIER (le temps de lire et d'agir) ; pas après un toucher ou un clic
+      onFocus={() => { if (Date.now() - lastPress.current > 800) setFocusInside(true) }}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocusInside(false) }}
       onTouchStart={(e) => { touchX.current = e.touches[0]?.clientX ?? null }}
       onTouchEnd={(e) => {

@@ -10,6 +10,7 @@
 const { chromium } = require('playwright')
 const SHOTS = process.argv[2]
 const BASE = 'http://localhost:5173'
+const YEAR = new Date().getFullYear() // les références repartent à chaque année (RDV-2027-…) : jamais d'année en dur (1er janvier 2027)
 // Chaque échec est compté : le script se termine en erreur (code 1), ce que l'intégration continue détecte
 let failures = 0
 const log = (ok, msg) => { if (!ok) failures++; console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`) }
@@ -122,8 +123,8 @@ const log = (ok, msg) => { if (!ok) failures++; console.log(`${ok ? 'OK  ' : 'FA
   await page.getByRole('checkbox', { name: /^J.accepte que mes données/ }).check()
   await page.getByRole('button', { name: 'Envoyer la demande' }).click()
   await page.getByText('Demande de rendez-vous envoyée').waitFor()
-  const ref = await page.getByText(/RDV-2026-\d{6}/).textContent()
-  log(/RDV-2026-000011/.test(ref), `Réservation : confirmée avec le code ${ref}`)
+  const ref = await page.getByText(/RDV-\d{4}-\d{6}/).textContent()
+  log(ref.includes(`RDV-${YEAR}-000011`), `Réservation : confirmée avec le code ${ref}`)
   log((await page.getByRole('heading', { name: 'Ne ratez pas votre resserrage' }).count()) === 1, 'Réservation sans compte (twist) : invitation à créer un compte pour les rappels de resserrage')
   await page.screenshot({ path: `${SHOTS}/07-reservation-confirmee.png`, fullPage: true })
 
